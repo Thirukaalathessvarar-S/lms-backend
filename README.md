@@ -31,6 +31,33 @@
 $ npm install
 ```
 
+## Settings
+
+Put these in `.env.local`. The file is ignored by git: never commit it.
+
+| Name | Use |
+|---|---|
+| `DATABASE_URL` | Pooled Postgres connection, used by the app |
+| `DATABASE_URL_UNPOOLED` | Direct Postgres connection, used by migrations |
+| `JWT_SECRET` | Signs the login tokens. Use a long random text, different on each server |
+| `JWT_EXPIRES_IN_SECONDS` | How long a login lasts, for example `86400` |
+| `CERTIFICATE_VERIFY_URL` | Start of the verify link printed on certificates. The code is added after it |
+
+## Database changes
+
+Tables change only through migrations. After changing an entity:
+
+```bash
+$ npm run migration:generate -- src/database/migration/NameOfTheChange
+$ npm run migration:run
+```
+
+`npm run migration:revert` undoes the last migration.
+
+## First super admin
+
+Register an account, then set its `role` to `super_admin` directly in the `users` table. After that, `POST /users` creates admins and teachers.
+
 ## Compile and run the project
 
 ```bash
