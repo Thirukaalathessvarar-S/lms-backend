@@ -3,9 +3,8 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { APP_GUARD, APP_INTERCEPTOR, APP_PIPE } from '@nestjs/core';
 import { createObserveModule } from '@nestjs/observe';
 import { EventEmitterModule } from '@nestjs/event-emitter';
+import { ThrottlerModule } from '@nestjs/throttler';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { AppController } from './app.controller.js';
-import { AppService } from './app.service.js';
 import { AssignmentModule } from './assignment/assignment.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { BatchModule } from './batch/batch.module.js';
@@ -14,13 +13,17 @@ import { ENV_FILE } from './common/constants/envFile.js';
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard.js';
 import { RolesGuard } from './common/guards/roles.guard.js';
 import { ResponseInterceptor } from './common/interceptors/response.interceptor.js';
+import { RateLimitGuard } from './common/rateLimit/rateLimit.guard.js';
+import { rateLimitOptions } from './common/rateLimit/rateLimitOptions.js';
 import { TransactionModule } from './common/transaction/transaction.module.js';
 import { CourseModule } from './course/course.module.js';
 import { EnrollmentModule } from './enrollment/enrollment.module.js';
 import { ExamModule } from './exam/exam.module.js';
+import { HealthModule } from './health/health.module.js';
 import { JobModule } from './job/job.module.js';
 import { LessonModule } from './lesson/lesson.module.js';
 import { NotificationModule } from './notification/notification.module.js';
+import { PublicModule } from './public/public.module.js';
 import { QuizModule } from './quiz/quiz.module.js';
 import { ReviewModule } from './review/review.module.js';
 import { RevisionModule } from './revision/revision.module.js';
@@ -50,10 +53,13 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     }),
     // Event names have dots, and the notification listener catches all of them
     EventEmitterModule.forRoot({ wildcard: true }),
+    ThrottlerModule.forRoot(rateLimitOptions),
+    HealthModule,
     TransactionModule,
     AuthModule,
     UserModule,
     CourseModule,
+    PublicModule,
     LessonModule,
     EnrollmentModule,
     ReviewModule,
@@ -66,13 +72,12 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     JobModule,
     CertificateModule,
   ],
-  controllers: [AppController],
   providers: [
-    AppService,
     { provide: APP_PIPE, useClass: StandardSchemaValidationPipe },
     { provide: APP_INTERCEPTOR, useClass: ResponseInterceptor },
-    // The order matters: the roles guard needs the user the JWT guard finds
+    // The order matters: the other two need the user the JWT guard finds
     { provide: APP_GUARD, useClass: JwtAuthGuard },
+    { provide: APP_GUARD, useClass: RateLimitGuard },
     { provide: APP_GUARD, useClass: RolesGuard },
   ],
 })

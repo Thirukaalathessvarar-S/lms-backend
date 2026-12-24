@@ -18,7 +18,10 @@ export function createMailOptions(
   // `EmailService` counts the attempts and tries again later
   const retry = false;
   if (!user || !pass) {
-    return { transport: new LogMailTransport(), from: LOCAL_SENDER, retry };
+    // The body can hold a password reset link, which must not be logged
+    const transport = new LogMailTransport({ body: false });
+
+    return { transport, from: LOCAL_SENDER, retry };
   }
 
   return {

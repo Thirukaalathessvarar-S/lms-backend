@@ -30,6 +30,8 @@ export enum CourseStatus {
 
 @Entity('courses')
 @Check('"price" >= 0')
+// For the public course list, newest first
+@Index(['status', 'publishedAt'], { where: '"deletedAt" IS NULL' })
 export class Course {
   @PrimaryGeneratedColumn('uuid')
   id: string;

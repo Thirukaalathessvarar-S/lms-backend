@@ -64,6 +64,23 @@ describe('CourseService', () => {
     expect(course.status).toBe(CourseStatus.Pending);
   });
 
+  it('refuses a title whose address is already a route', async () => {
+    const { courseService } = createServiceWith({});
+
+    await expect(
+      courseService.createCourse(
+        {
+          title: 'Categories!',
+          description: 'About trading',
+          category: 'stocks',
+          level: CourseLevel.Beginner,
+          price: 0,
+        },
+        teacher.id,
+      ),
+    ).rejects.toThrow(ConflictException);
+  });
+
   it('stops a teacher from submitting a course they do not own', async () => {
     const { courseService } = createServiceWith({ status: CourseStatus.Draft });
 

@@ -1,4 +1,4 @@
-import { ConflictException } from '@nestjs/common';
+import { ConflictException, ForbiddenException } from '@nestjs/common';
 import type { Repository } from 'typeorm';
 import type { BatchService } from '../batch/batch.service.js';
 import { Role } from '../common/constants/role.js';
@@ -6,6 +6,7 @@ import { createTestTransaction } from '../common/transaction/createTestTransacti
 import type { CompletionService } from '../completion/completion.service.js';
 import type { CourseService } from '../course/course.service.js';
 import { type Course, CourseStatus } from '../course/entity/course.entity.js';
+import type { UserService } from '../user/user.service.js';
 import { EnrollmentService } from './enrollment.service.js';
 import {
   type Enrollment,
@@ -40,6 +41,7 @@ function createServiceWith(
     save: vi.fn().mockResolvedValue({ id: 'enrollment-1' }),
   };
   const batchService = { addNewStudent: vi.fn(), removeFromCourse: vi.fn() };
+  const userService = { checkEmailIsVerified: vi.fn() };
   const enrollmentService = new EnrollmentService(
     {
       findOneBy: async () => savedEnrollment,
@@ -48,9 +50,16 @@ function createServiceWith(
     createTestTransaction(manager).transactionService,
     batchService as unknown as BatchService,
     { updateStudents: vi.fn() } as unknown as CompletionService,
+    userService as unknown as UserService,
   );
 
-  return { enrollmentService, manager, batchService, savedEnrollment };
+  return {
+    userService,
+    enrollmentService,
+    manager,
+    batchService,
+    savedEnrollment,
+  };
 }
 
 describe('EnrollmentService', () => {
@@ -80,6 +89,19 @@ describe('EnrollmentService', () => {
     await expect(enrollmentService.enroll('course-1', student)).rejects.toThrow(
       ConflictException,
     );
+  });
+
+  it('refuses a student whose email is not verified', async () => {
+    const { enrollmentService, userService, manager } =
+      createServiceWith(freeCourse);
+    userService.checkEmailIsVerified.mockRejectedValue(
+      new ForbiddenException(),
+    );
+
+    await expect(enrollmentService.enroll('course-1', student)).rejects.toThrow(
+      ForbiddenException,
+    );
+    expect(manager.save).not.toHaveBeenCalled();
   });
 
   it('refuses a student who is already enrolled', async () => {

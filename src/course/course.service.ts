@@ -46,6 +46,9 @@ const SUBMITTABLE_STATUSES = [
   CourseStatus.ChangesRequested,
 ];
 
+// `/public/courses/categories` is a route, so a course cannot have this address
+const RESERVED_SLUGS = ['categories'];
+
 @Injectable()
 export class CourseService {
   constructor(
@@ -98,9 +101,14 @@ export class CourseService {
     createCourseDto: CreateCourseDto,
     teacherId: string,
   ): Promise<CourseResponseDto> {
+    const slug = makeSlug(createCourseDto.title);
+    if (RESERVED_SLUGS.includes(slug)) {
+      throw new ConflictException('This title cannot be used');
+    }
+
     const course = this.courseRepository.create({
       title: createCourseDto.title,
-      slug: makeSlug(createCourseDto.title),
+      slug,
       description: createCourseDto.description,
       thumbnailUrl: createCourseDto.thumbnailUrl,
       category: createCourseDto.category,

@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "LMS Backend",
-    "description": "Tests every phase 1 route. Run the whole collection from top to bottom: later requests use ids and tokens saved by earlier ones.\n\nEach run adds test users and courses, so use a test database, never production.",
+    "description": "Tests the phase 1 and phase 3 routes. Run the whole collection from top to bottom: later requests use ids and tokens saved by earlier ones.\n\nEach run adds test users and courses, so use a test database, never production.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "event": [
@@ -77,13 +77,8 @@
             },
             "url": {
               "raw": "{{baseUrl}}/auth/register",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "auth",
-                "register"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "register"]
             },
             "body": {
               "mode": "raw",
@@ -128,13 +123,8 @@
             },
             "url": {
               "raw": "{{baseUrl}}/auth/login",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "auth",
-                "login"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "login"]
             },
             "body": {
               "mode": "raw",
@@ -152,7 +142,7 @@
     },
     {
       "name": "1. Auth",
-      "description": "Register, log in, and the ways both can fail.",
+      "description": "Register, log in, and the ways both can fail. The token of a reset or verification link is only in the email, so here only wrong tokens are tested. The e2e tests cover the real ones.",
       "item": [
         {
           "name": "Server is running",
@@ -162,7 +152,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test('status is ok', () => { const body = pm.response.json(); pm.expect(body.data.status).to.eql('ok'); });"
                 ]
               }
             }
@@ -174,11 +165,9 @@
               "type": "noauth"
             },
             "url": {
-              "raw": "{{baseUrl}}/",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": []
+              "raw": "{{baseUrl}}/health",
+              "host": ["{{baseUrl}}"],
+              "path": ["health"]
             }
           },
           "response": []
@@ -211,13 +200,8 @@
             },
             "url": {
               "raw": "{{baseUrl}}/auth/register",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "auth",
-                "register"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "register"]
             },
             "body": {
               "mode": "raw",
@@ -258,13 +242,8 @@
             },
             "url": {
               "raw": "{{baseUrl}}/auth/register",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "auth",
-                "register"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "register"]
             },
             "body": {
               "mode": "raw",
@@ -304,13 +283,8 @@
             },
             "url": {
               "raw": "{{baseUrl}}/auth/register",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "auth",
-                "register"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "register"]
             },
             "body": {
               "mode": "raw",
@@ -351,13 +325,8 @@
             },
             "url": {
               "raw": "{{baseUrl}}/auth/register",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "auth",
-                "register"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "register"]
             },
             "body": {
               "mode": "raw",
@@ -399,13 +368,8 @@
             },
             "url": {
               "raw": "{{baseUrl}}/auth/login",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "auth",
-                "login"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "login"]
             },
             "body": {
               "mode": "raw",
@@ -447,13 +411,8 @@
             },
             "url": {
               "raw": "{{baseUrl}}/auth/login",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "auth",
-                "login"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "login"]
             },
             "body": {
               "mode": "raw",
@@ -494,13 +453,8 @@
             },
             "url": {
               "raw": "{{baseUrl}}/auth/login",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "auth",
-                "login"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "login"]
             },
             "body": {
               "mode": "raw",
@@ -541,13 +495,8 @@
             },
             "url": {
               "raw": "{{baseUrl}}/auth/login",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "auth",
-                "login"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "login"]
             },
             "body": {
               "mode": "raw",
@@ -582,12 +531,277 @@
             },
             "url": {
               "raw": "{{baseUrl}}/courses",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "courses"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["courses"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Forgot password",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test('message: If this email has an account, we sent a link', () => { const body = pm.response.json(); pm.expect(body.message).to.eql('If this email has an account, we sent a link'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/forgot-password",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "forgot-password"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{studentEmail}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Forgot password: unknown email gets the same answer",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test('message: If this email has an account, we sent a link', () => { const body = pm.response.json(); pm.expect(body.message).to.eql('If this email has an account, we sent a link'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/forgot-password",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "forgot-password"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"nobody.{{runId}}@example.com\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Reset password: wrong token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 400', () => pm.expect(pm.response.code).to.be.oneOf([400]));",
+                  "pm.test('message: This link is not valid or has expired', () => { const body = pm.response.json(); pm.expect(body.message).to.eql('This link is not valid or has expired'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/reset-password",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "reset-password"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"newPassword\": \"{{testPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Verify email: wrong token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 400', () => pm.expect(pm.response.code).to.be.oneOf([400]));",
+                  "pm.test('message: This link is not valid or has expired', () => { const body = pm.response.json(); pm.expect(body.message).to.eql('This link is not valid or has expired'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/verify-email",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "verify-email"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Resend the verification link",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/resend-verification",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "resend-verification"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{studentEmail}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "The sixth login in a minute is refused",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Five wrong logins first, one after the other",
+                  "const login = {",
+                  "  url: pm.variables.replaceIn('{{baseUrl}}/auth/login'),",
+                  "  method: 'POST',",
+                  "  header: { 'Content-Type': 'application/json' },",
+                  "  body: { mode: 'raw', raw: pm.variables.replaceIn('{\"email\":\"guess.{{runId}}@example.com\",\"password\":\"wrong-password\"}') },",
+                  "};",
+                  "const loginAgain = (left) => { if (left > 0) pm.sendRequest(login, () => loginAgain(left - 1)); };",
+                  "loginAgain(5);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 429', () => pm.expect(pm.response.code).to.be.oneOf([429]));",
+                  "pm.test('normal error format', () => { const body = pm.response.json(); pm.expect(body.error).to.eql('Too Many Requests'); });",
+                  "pm.test('says when to try again', () => { const body = pm.response.json(); pm.expect(Number(pm.response.headers.get('Retry-After'))).to.be.above(0); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "login"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"guess.{{runId}}@example.com\",\n  \"password\": \"wrong-password\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           },
           "response": []
@@ -633,12 +847,8 @@
             },
             "url": {
               "raw": "{{baseUrl}}/users",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "users"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["users"]
             },
             "body": {
               "mode": "raw",
@@ -685,12 +895,8 @@
             },
             "url": {
               "raw": "{{baseUrl}}/users",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "users"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["users"]
             },
             "body": {
               "mode": "raw",
@@ -737,12 +943,8 @@
             },
             "url": {
               "raw": "{{baseUrl}}/users",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "users"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["users"]
             },
             "body": {
               "mode": "raw",
@@ -790,12 +992,8 @@
             },
             "url": {
               "raw": "{{baseUrl}}/users",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "users"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["users"]
             },
             "body": {
               "mode": "raw",
@@ -837,13 +1035,8 @@
             },
             "url": {
               "raw": "{{baseUrl}}/auth/login",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "auth",
-                "login"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "login"]
             },
             "body": {
               "mode": "raw",
@@ -885,13 +1078,8 @@
             },
             "url": {
               "raw": "{{baseUrl}}/auth/login",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "auth",
-                "login"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "login"]
             },
             "body": {
               "mode": "raw",
@@ -933,13 +1121,8 @@
             },
             "url": {
               "raw": "{{baseUrl}}/auth/login",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "auth",
-                "login"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "login"]
             },
             "body": {
               "mode": "raw",
@@ -986,12 +1169,8 @@
             },
             "url": {
               "raw": "{{baseUrl}}/users",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "users"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["users"]
             },
             "body": {
               "mode": "raw",
@@ -1038,12 +1217,8 @@
             },
             "url": {
               "raw": "{{baseUrl}}/users",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "users"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["users"]
             },
             "body": {
               "mode": "raw",
@@ -1096,12 +1271,8 @@
             },
             "url": {
               "raw": "{{baseUrl}}/courses",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "courses"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["courses"]
             },
             "body": {
               "mode": "raw",
@@ -1125,6 +1296,7 @@
                 "exec": [
                   "pm.test('status is 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));",
                   "if (pm.response.code < 300) pm.collectionVariables.set('courseId', pm.response.json().data.id);",
+                  "if (pm.response.code < 300) pm.collectionVariables.set('courseSlug', pm.response.json().data.slug);",
                   "pm.test('message: course created', () => { const body = pm.response.json(); pm.expect(body.message).to.eql('course created'); });",
                   "pm.test('starts as a draft', () => { const body = pm.response.json(); pm.expect(body.data.status).to.eql('draft'); });"
                 ]
@@ -1151,12 +1323,8 @@
             },
             "url": {
               "raw": "{{baseUrl}}/courses",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "courses"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["courses"]
             },
             "body": {
               "mode": "raw",
@@ -1203,12 +1371,8 @@
             },
             "url": {
               "raw": "{{baseUrl}}/courses",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "courses"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["courses"]
             },
             "body": {
               "mode": "raw",
@@ -1256,12 +1420,8 @@
             },
             "url": {
               "raw": "{{baseUrl}}/courses",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "courses"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["courses"]
             },
             "body": {
               "mode": "raw",
@@ -1310,13 +1470,8 @@
             },
             "url": {
               "raw": "{{baseUrl}}/courses/{{courseId}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "courses",
-                "{{courseId}}"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["courses", "{{courseId}}"]
             },
             "body": {
               "mode": "raw",
@@ -1363,13 +1518,8 @@
             },
             "url": {
               "raw": "{{baseUrl}}/courses/{{courseId}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "courses",
-                "{{courseId}}"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["courses", "{{courseId}}"]
             },
             "body": {
               "mode": "raw",
@@ -1411,13 +1561,8 @@
             },
             "url": {
               "raw": "{{baseUrl}}/courses/{{courseId}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "courses",
-                "{{courseId}}"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["courses", "{{courseId}}"]
             }
           },
           "response": []
@@ -1451,13 +1596,8 @@
             },
             "url": {
               "raw": "{{baseUrl}}/courses/mine?skip=0&limit=10",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "courses",
-                "mine"
-              ],
+              "host": ["{{baseUrl}}"],
+              "path": ["courses", "mine"],
               "query": [
                 {
                   "key": "skip",
@@ -1507,14 +1647,8 @@
             },
             "url": {
               "raw": "{{baseUrl}}/courses/{{courseId}}/lessons",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "courses",
-                "{{courseId}}",
-                "lessons"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["courses", "{{courseId}}", "lessons"]
             },
             "body": {
               "mode": "raw",
@@ -1562,14 +1696,8 @@
             },
             "url": {
               "raw": "{{baseUrl}}/courses/{{courseId}}/lessons",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "courses",
-                "{{courseId}}",
-                "lessons"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["courses", "{{courseId}}", "lessons"]
             },
             "body": {
               "mode": "raw",
@@ -1616,14 +1744,8 @@
             },
             "url": {
               "raw": "{{baseUrl}}/courses/{{courseId}}/lessons",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "courses",
-                "{{courseId}}",
-                "lessons"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["courses", "{{courseId}}", "lessons"]
             },
             "body": {
               "mode": "raw",
@@ -1671,14 +1793,8 @@
             },
             "url": {
               "raw": "{{baseUrl}}/courses/{{courseId}}/lessons",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "courses",
-                "{{courseId}}",
-                "lessons"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["courses", "{{courseId}}", "lessons"]
             },
             "body": {
               "mode": "raw",
@@ -1726,13 +1842,8 @@
             },
             "url": {
               "raw": "{{baseUrl}}/lessons/{{thirdLessonId}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "lessons",
-                "{{thirdLessonId}}"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["lessons", "{{thirdLessonId}}"]
             },
             "body": {
               "mode": "raw",
@@ -1774,13 +1885,8 @@
             },
             "url": {
               "raw": "{{baseUrl}}/lessons/{{thirdLessonId}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "lessons",
-                "{{thirdLessonId}}"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["lessons", "{{thirdLessonId}}"]
             }
           },
           "response": []
@@ -1814,13 +1920,83 @@
             },
             "url": {
               "raw": "{{baseUrl}}/lessons/{{thirdLessonId}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "lessons",
-                "{{thirdLessonId}}"
+              "host": ["{{baseUrl}}"],
+              "path": ["lessons", "{{thirdLessonId}}"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Title that is already a route",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 409', () => pm.expect(pm.response.code).to.be.oneOf([409]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{teacherToken}}",
+                  "type": "string"
+                }
               ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/courses",
+              "host": ["{{baseUrl}}"],
+              "path": ["courses"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Categories\",\n  \"description\": \"Made by the Postman tests\",\n  \"category\": \"trading\",\n  \"level\": \"beginner\",\n  \"price\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "A visitor cannot see a draft",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 404', () => pm.expect(pm.response.code).to.be.oneOf([404]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/public/courses/{{courseSlug}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["public", "courses", "{{courseSlug}}"]
             }
           },
           "response": []
@@ -1859,14 +2035,8 @@
             },
             "url": {
               "raw": "{{baseUrl}}/courses/{{courseId}}/approve",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "courses",
-                "{{courseId}}",
-                "approve"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["courses", "{{courseId}}", "approve"]
             }
           },
           "response": []
@@ -1900,14 +2070,8 @@
             },
             "url": {
               "raw": "{{baseUrl}}/courses/{{courseId}}/submit",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "courses",
-                "{{courseId}}",
-                "submit"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["courses", "{{courseId}}", "submit"]
             }
           },
           "response": []
@@ -1940,14 +2104,8 @@
             },
             "url": {
               "raw": "{{baseUrl}}/courses/{{courseId}}/submit",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "courses",
-                "{{courseId}}",
-                "submit"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["courses", "{{courseId}}", "submit"]
             }
           },
           "response": []
@@ -1980,13 +2138,8 @@
             },
             "url": {
               "raw": "{{baseUrl}}/courses/pending?skip=0&limit=50",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "courses",
-                "pending"
-              ],
+              "host": ["{{baseUrl}}"],
+              "path": ["courses", "pending"],
               "query": [
                 {
                   "key": "skip",
@@ -2029,13 +2182,8 @@
             },
             "url": {
               "raw": "{{baseUrl}}/courses/pending",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "courses",
-                "pending"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["courses", "pending"]
             }
           },
           "response": []
@@ -2068,14 +2216,8 @@
             },
             "url": {
               "raw": "{{baseUrl}}/courses/{{courseId}}/approve",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "courses",
-                "{{courseId}}",
-                "approve"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["courses", "{{courseId}}", "approve"]
             }
           },
           "response": []
@@ -2113,14 +2255,8 @@
             },
             "url": {
               "raw": "{{baseUrl}}/courses/{{courseId}}/request-changes",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "courses",
-                "{{courseId}}",
-                "request-changes"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["courses", "{{courseId}}", "request-changes"]
             },
             "body": {
               "mode": "raw",
@@ -2168,14 +2304,8 @@
             },
             "url": {
               "raw": "{{baseUrl}}/courses/{{courseId}}/request-changes",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "courses",
-                "{{courseId}}",
-                "request-changes"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["courses", "{{courseId}}", "request-changes"]
             },
             "body": {
               "mode": "raw",
@@ -2217,14 +2347,8 @@
             },
             "url": {
               "raw": "{{baseUrl}}/courses/{{courseId}}/submit",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "courses",
-                "{{courseId}}",
-                "submit"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["courses", "{{courseId}}", "submit"]
             }
           },
           "response": []
@@ -2263,14 +2387,8 @@
             },
             "url": {
               "raw": "{{baseUrl}}/courses/{{courseId}}/reject",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "courses",
-                "{{courseId}}",
-                "reject"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["courses", "{{courseId}}", "reject"]
             },
             "body": {
               "mode": "raw",
@@ -2312,14 +2430,8 @@
             },
             "url": {
               "raw": "{{baseUrl}}/courses/{{courseId}}/submit",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "courses",
-                "{{courseId}}",
-                "submit"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["courses", "{{courseId}}", "submit"]
             }
           },
           "response": []
@@ -2354,14 +2466,8 @@
             },
             "url": {
               "raw": "{{baseUrl}}/courses/{{courseId}}/approve",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "courses",
-                "{{courseId}}",
-                "approve"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["courses", "{{courseId}}", "approve"]
             }
           },
           "response": []
@@ -2395,12 +2501,8 @@
             },
             "url": {
               "raw": "{{baseUrl}}/courses?skip=0&limit=5",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "courses"
-              ],
+              "host": ["{{baseUrl}}"],
+              "path": ["courses"],
               "query": [
                 {
                   "key": "skip",
@@ -2443,12 +2545,8 @@
             },
             "url": {
               "raw": "{{baseUrl}}/courses?limit=51",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "courses"
-              ],
+              "host": ["{{baseUrl}}"],
+              "path": ["courses"],
               "query": [
                 {
                   "key": "limit",
@@ -2487,13 +2585,8 @@
             },
             "url": {
               "raw": "{{baseUrl}}/courses/{{courseId}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "courses",
-                "{{courseId}}"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["courses", "{{courseId}}"]
             }
           },
           "response": []
@@ -2526,13 +2619,8 @@
             },
             "url": {
               "raw": "{{baseUrl}}/courses/00000000-0000-4000-8000-000000000000",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "courses",
-                "00000000-0000-4000-8000-000000000000"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["courses", "00000000-0000-4000-8000-000000000000"]
             }
           },
           "response": []
@@ -2565,13 +2653,8 @@
             },
             "url": {
               "raw": "{{baseUrl}}/courses/not-an-id",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "courses",
-                "not-an-id"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["courses", "not-an-id"]
             }
           },
           "response": []
@@ -2580,7 +2663,7 @@
     },
     {
       "name": "5. Enrollment",
-      "description": "Free courses only for now.",
+      "description": "Free courses only for now. Only a verified email can enroll, and the link for that is in an email. So two accounts made by the super admin, which start as verified, take the place of the students from here on.",
       "item": [
         {
           "name": "Lesson needs an enrollment",
@@ -2610,13 +2693,237 @@
             },
             "url": {
               "raw": "{{baseUrl}}/lessons/{{lessonId}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "lessons",
-                "{{lessonId}}"
+              "host": ["{{baseUrl}}"],
+              "path": ["lessons", "{{lessonId}}"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Enroll: verify your email first",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 403', () => pm.expect(pm.response.code).to.be.oneOf([403]));",
+                  "pm.test('message: Verify your email first', () => { const body = pm.response.json(); pm.expect(body.message).to.eql('Verify your email first'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentToken}}",
+                  "type": "string"
+                }
               ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/enrollments",
+              "host": ["{{baseUrl}}"],
+              "path": ["enrollments"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"courseId\": \"{{courseId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Create a verified account for the student",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{superAdminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/users",
+              "host": ["{{baseUrl}}"],
+              "path": ["users"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"Verified\",\n  \"lastName\": \"Test\",\n  \"email\": \"verified.student.{{runId}}@example.com\",\n  \"password\": \"{{testPassword}}\",\n  \"role\": \"teacher\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Log in as the verified student",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "if (pm.response.code < 300) pm.collectionVariables.set('studentToken', pm.response.json().data.accessToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "login"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"verified.student.{{runId}}@example.com\",\n  \"password\": \"{{testPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Create a verified account for the other student",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{superAdminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/users",
+              "host": ["{{baseUrl}}"],
+              "path": ["users"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"Verified\",\n  \"lastName\": \"Test\",\n  \"email\": \"verified.otherStudent.{{runId}}@example.com\",\n  \"password\": \"{{testPassword}}\",\n  \"role\": \"teacher\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Log in as the verified other student",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "if (pm.response.code < 300) pm.collectionVariables.set('otherStudentToken', pm.response.json().data.accessToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "login"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"verified.otherStudent.{{runId}}@example.com\",\n  \"password\": \"{{testPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           },
           "response": []
@@ -2656,12 +2963,8 @@
             },
             "url": {
               "raw": "{{baseUrl}}/enrollments",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "enrollments"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["enrollments"]
             },
             "body": {
               "mode": "raw",
@@ -2708,12 +3011,8 @@
             },
             "url": {
               "raw": "{{baseUrl}}/enrollments",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "enrollments"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["enrollments"]
             },
             "body": {
               "mode": "raw",
@@ -2760,12 +3059,8 @@
             },
             "url": {
               "raw": "{{baseUrl}}/enrollments",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "enrollments"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["enrollments"]
             },
             "body": {
               "mode": "raw",
@@ -2808,13 +3103,8 @@
             },
             "url": {
               "raw": "{{baseUrl}}/enrollments/mine",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "enrollments",
-                "mine"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["enrollments", "mine"]
             }
           },
           "response": []
@@ -2853,12 +3143,8 @@
             },
             "url": {
               "raw": "{{baseUrl}}/courses",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "courses"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["courses"]
             },
             "body": {
               "mode": "raw",
@@ -2900,14 +3186,8 @@
             },
             "url": {
               "raw": "{{baseUrl}}/courses/{{paidCourseId}}/submit",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "courses",
-                "{{paidCourseId}}",
-                "submit"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["courses", "{{paidCourseId}}", "submit"]
             }
           },
           "response": []
@@ -2940,14 +3220,8 @@
             },
             "url": {
               "raw": "{{baseUrl}}/courses/{{paidCourseId}}/approve",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "courses",
-                "{{paidCourseId}}",
-                "approve"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["courses", "{{paidCourseId}}", "approve"]
             }
           },
           "response": []
@@ -2985,12 +3259,8 @@
             },
             "url": {
               "raw": "{{baseUrl}}/enrollments",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "enrollments"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["enrollments"]
             },
             "body": {
               "mode": "raw",
@@ -3045,14 +3315,8 @@
             },
             "url": {
               "raw": "{{baseUrl}}/lessons/{{lessonId}}/comments",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "lessons",
-                "{{lessonId}}",
-                "comments"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["lessons", "{{lessonId}}", "comments"]
             },
             "body": {
               "mode": "raw",
@@ -3095,14 +3359,8 @@
             },
             "url": {
               "raw": "{{baseUrl}}/lessons/{{lessonId}}/comments",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "lessons",
-                "{{lessonId}}",
-                "comments"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["lessons", "{{lessonId}}", "comments"]
             }
           },
           "response": []
@@ -3142,14 +3400,8 @@
             },
             "url": {
               "raw": "{{baseUrl}}/lessons/{{lessonId}}/comments",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "lessons",
-                "{{lessonId}}",
-                "comments"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["lessons", "{{lessonId}}", "comments"]
             },
             "body": {
               "mode": "raw",
@@ -3192,14 +3444,8 @@
             },
             "url": {
               "raw": "{{baseUrl}}/lessons/{{lessonId}}/comments",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "lessons",
-                "{{lessonId}}",
-                "comments"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["lessons", "{{lessonId}}", "comments"]
             }
           },
           "response": []
@@ -3233,14 +3479,8 @@
             },
             "url": {
               "raw": "{{baseUrl}}/lesson-comments/{{commentId}}/replies",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "lesson-comments",
-                "{{commentId}}",
-                "replies"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["lesson-comments", "{{commentId}}", "replies"]
             }
           },
           "response": []
@@ -3278,14 +3518,8 @@
             },
             "url": {
               "raw": "{{baseUrl}}/lessons/{{lessonId}}/comments",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "lessons",
-                "{{lessonId}}",
-                "comments"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["lessons", "{{lessonId}}", "comments"]
             },
             "body": {
               "mode": "raw",
@@ -3332,14 +3566,8 @@
             },
             "url": {
               "raw": "{{baseUrl}}/lessons/{{lessonId}}/comments",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "lessons",
-                "{{lessonId}}",
-                "comments"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["lessons", "{{lessonId}}", "comments"]
             },
             "body": {
               "mode": "raw",
@@ -3382,14 +3610,8 @@
             },
             "url": {
               "raw": "{{baseUrl}}/lesson-comments/{{commentId}}/like",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "lesson-comments",
-                "{{commentId}}",
-                "like"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["lesson-comments", "{{commentId}}", "like"]
             }
           },
           "response": []
@@ -3423,14 +3645,8 @@
             },
             "url": {
               "raw": "{{baseUrl}}/lesson-comments/{{commentId}}/like",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "lesson-comments",
-                "{{commentId}}",
-                "like"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["lesson-comments", "{{commentId}}", "like"]
             }
           },
           "response": []
@@ -3468,13 +3684,8 @@
             },
             "url": {
               "raw": "{{baseUrl}}/lesson-comments/{{commentId}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "lesson-comments",
-                "{{commentId}}"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["lesson-comments", "{{commentId}}"]
             },
             "body": {
               "mode": "raw",
@@ -3522,13 +3733,8 @@
             },
             "url": {
               "raw": "{{baseUrl}}/lesson-comments/{{commentId}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "lesson-comments",
-                "{{commentId}}"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["lesson-comments", "{{commentId}}"]
             },
             "body": {
               "mode": "raw",
@@ -3571,13 +3777,8 @@
             },
             "url": {
               "raw": "{{baseUrl}}/lesson-comments/{{commentId}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "lesson-comments",
-                "{{commentId}}"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["lesson-comments", "{{commentId}}"]
             }
           },
           "response": []
@@ -3610,14 +3811,8 @@
             },
             "url": {
               "raw": "{{baseUrl}}/lesson-comments/{{replyId}}/replies",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "lesson-comments",
-                "{{replyId}}",
-                "replies"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["lesson-comments", "{{replyId}}", "replies"]
             }
           },
           "response": []
@@ -3658,14 +3853,8 @@
             },
             "url": {
               "raw": "{{baseUrl}}/courses/{{courseId}}/lessons",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "courses",
-                "{{courseId}}",
-                "lessons"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["courses", "{{courseId}}", "lessons"]
             }
           },
           "response": []
@@ -3698,13 +3887,8 @@
             },
             "url": {
               "raw": "{{baseUrl}}/lessons/{{secondLessonId}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "lessons",
-                "{{secondLessonId}}"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["lessons", "{{secondLessonId}}"]
             }
           },
           "response": []
@@ -3738,13 +3922,8 @@
             },
             "url": {
               "raw": "{{baseUrl}}/lessons/{{lessonId}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "lessons",
-                "{{lessonId}}"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["lessons", "{{lessonId}}"]
             }
           },
           "response": []
@@ -3783,14 +3962,8 @@
             },
             "url": {
               "raw": "{{baseUrl}}/lessons/{{lessonId}}/progress",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "lessons",
-                "{{lessonId}}",
-                "progress"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["lessons", "{{lessonId}}", "progress"]
             },
             "body": {
               "mode": "raw",
@@ -3837,14 +4010,8 @@
             },
             "url": {
               "raw": "{{baseUrl}}/lessons/{{lessonId}}/progress",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "lessons",
-                "{{lessonId}}",
-                "progress"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["lessons", "{{lessonId}}", "progress"]
             },
             "body": {
               "mode": "raw",
@@ -3903,14 +4070,8 @@
             },
             "url": {
               "raw": "{{baseUrl}}/lessons/{{lessonId}}/progress",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "lessons",
-                "{{lessonId}}",
-                "progress"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["lessons", "{{lessonId}}", "progress"]
             },
             "body": {
               "mode": "raw",
@@ -3952,13 +4113,8 @@
             },
             "url": {
               "raw": "{{baseUrl}}/lessons/{{secondLessonId}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "lessons",
-                "{{secondLessonId}}"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["lessons", "{{secondLessonId}}"]
             }
           },
           "response": []
@@ -4007,14 +4163,8 @@
             },
             "url": {
               "raw": "{{baseUrl}}/lessons/{{secondLessonId}}/progress",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "lessons",
-                "{{secondLessonId}}",
-                "progress"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["lessons", "{{secondLessonId}}", "progress"]
             },
             "body": {
               "mode": "raw",
@@ -4057,13 +4207,8 @@
             },
             "url": {
               "raw": "{{baseUrl}}/enrollments/mine",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "enrollments",
-                "mine"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["enrollments", "mine"]
             }
           },
           "response": []
@@ -4107,12 +4252,8 @@
             },
             "url": {
               "raw": "{{baseUrl}}/reviews",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "reviews"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["reviews"]
             },
             "body": {
               "mode": "raw",
@@ -4159,12 +4300,8 @@
             },
             "url": {
               "raw": "{{baseUrl}}/reviews",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "reviews"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["reviews"]
             },
             "body": {
               "mode": "raw",
@@ -4213,12 +4350,8 @@
             },
             "url": {
               "raw": "{{baseUrl}}/reviews",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "reviews"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["reviews"]
             },
             "body": {
               "mode": "raw",
@@ -4265,12 +4398,8 @@
             },
             "url": {
               "raw": "{{baseUrl}}/reviews",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "reviews"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["reviews"]
             },
             "body": {
               "mode": "raw",
@@ -4313,14 +4442,8 @@
             },
             "url": {
               "raw": "{{baseUrl}}/courses/{{courseId}}/reviews",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "courses",
-                "{{courseId}}",
-                "reviews"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["courses", "{{courseId}}", "reviews"]
             }
           },
           "response": []
@@ -4353,13 +4476,8 @@
             },
             "url": {
               "raw": "{{baseUrl}}/reviews/pending",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "reviews",
-                "pending"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["reviews", "pending"]
             }
           },
           "response": []
@@ -4392,14 +4510,8 @@
             },
             "url": {
               "raw": "{{baseUrl}}/reviews/{{reviewId}}/approve",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "reviews",
-                "{{reviewId}}",
-                "approve"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["reviews", "{{reviewId}}", "approve"]
             }
           },
           "response": []
@@ -4433,14 +4545,8 @@
             },
             "url": {
               "raw": "{{baseUrl}}/reviews/{{reviewId}}/approve",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "reviews",
-                "{{reviewId}}",
-                "approve"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["reviews", "{{reviewId}}", "approve"]
             }
           },
           "response": []
@@ -4474,14 +4580,8 @@
             },
             "url": {
               "raw": "{{baseUrl}}/courses/{{courseId}}/reviews",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "courses",
-                "{{courseId}}",
-                "reviews"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["courses", "{{courseId}}", "reviews"]
             }
           },
           "response": []
@@ -4515,13 +4615,8 @@
             },
             "url": {
               "raw": "{{baseUrl}}/courses/{{courseId}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "courses",
-                "{{courseId}}"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["courses", "{{courseId}}"]
             }
           },
           "response": []
@@ -4559,13 +4654,8 @@
             },
             "url": {
               "raw": "{{baseUrl}}/reviews/{{reviewId}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "reviews",
-                "{{reviewId}}"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["reviews", "{{reviewId}}"]
             },
             "body": {
               "mode": "raw",
@@ -4613,13 +4703,8 @@
             },
             "url": {
               "raw": "{{baseUrl}}/reviews/{{reviewId}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "reviews",
-                "{{reviewId}}"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["reviews", "{{reviewId}}"]
             },
             "body": {
               "mode": "raw",
@@ -4662,14 +4747,8 @@
             },
             "url": {
               "raw": "{{baseUrl}}/reviews/{{reviewId}}/reject",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "reviews",
-                "{{reviewId}}",
-                "reject"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["reviews", "{{reviewId}}", "reject"]
             }
           },
           "response": []
@@ -4703,15 +4782,8 @@
             },
             "url": {
               "raw": "{{baseUrl}}/courses/{{courseId}}/reviews/mine",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "courses",
-                "{{courseId}}",
-                "reviews",
-                "mine"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["courses", "{{courseId}}", "reviews", "mine"]
             }
           },
           "response": []
@@ -4745,13 +4817,8 @@
             },
             "url": {
               "raw": "{{baseUrl}}/reviews/{{reviewId}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "reviews",
-                "{{reviewId}}"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["reviews", "{{reviewId}}"]
             }
           },
           "response": []
@@ -4796,13 +4863,8 @@
             },
             "url": {
               "raw": "{{baseUrl}}/certificates/mine",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "certificates",
-                "mine"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["certificates", "mine"]
             }
           },
           "response": []
@@ -4835,13 +4897,8 @@
             },
             "url": {
               "raw": "{{baseUrl}}/certificates/{{certificateId}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "certificates",
-                "{{certificateId}}"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["certificates", "{{certificateId}}"]
             }
           },
           "response": []
@@ -4874,13 +4931,8 @@
             },
             "url": {
               "raw": "{{baseUrl}}/certificates/{{certificateId}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "certificates",
-                "{{certificateId}}"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["certificates", "{{certificateId}}"]
             }
           },
           "response": []
@@ -4914,14 +4966,8 @@
             },
             "url": {
               "raw": "{{baseUrl}}/certificates/{{certificateId}}/download",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "certificates",
-                "{{certificateId}}",
-                "download"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["certificates", "{{certificateId}}", "download"]
             }
           },
           "response": []
@@ -4954,14 +5000,8 @@
             },
             "url": {
               "raw": "{{baseUrl}}/certificates/{{certificateId}}/download",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "certificates",
-                "{{certificateId}}",
-                "download"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["certificates", "{{certificateId}}", "download"]
             }
           },
           "response": []
@@ -4989,14 +5029,8 @@
             },
             "url": {
               "raw": "{{baseUrl}}/certificates/verify/{{certificateCode}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "certificates",
-                "verify",
-                "{{certificateCode}}"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["certificates", "verify", "{{certificateCode}}"]
             }
           },
           "response": []
@@ -5022,14 +5056,8 @@
             },
             "url": {
               "raw": "{{baseUrl}}/certificates/verify/wrong",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "certificates",
-                "verify",
-                "wrong"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["certificates", "verify", "wrong"]
             }
           },
           "response": []
@@ -5055,9 +5083,7 @@
             },
             "url": {
               "raw": "{{baseUrl}}/certificates/verify/0000000000000000000000000000000000000000",
-              "host": [
-                "{{baseUrl}}"
-              ],
+              "host": ["{{baseUrl}}"],
               "path": [
                 "certificates",
                 "verify",
@@ -5100,14 +5126,8 @@
             },
             "url": {
               "raw": "{{baseUrl}}/certificates/{{certificateCode}}/revoke",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "certificates",
-                "{{certificateCode}}",
-                "revoke"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["certificates", "{{certificateCode}}", "revoke"]
             },
             "body": {
               "mode": "raw",
@@ -5155,14 +5175,8 @@
             },
             "url": {
               "raw": "{{baseUrl}}/certificates/{{certificateCode}}/revoke",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "certificates",
-                "{{certificateCode}}",
-                "revoke"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["certificates", "{{certificateCode}}", "revoke"]
             },
             "body": {
               "mode": "raw",
@@ -5198,14 +5212,8 @@
             },
             "url": {
               "raw": "{{baseUrl}}/certificates/verify/{{certificateCode}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "certificates",
-                "verify",
-                "{{certificateCode}}"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["certificates", "verify", "{{certificateCode}}"]
             }
           },
           "response": []
@@ -5238,14 +5246,405 @@
             },
             "url": {
               "raw": "{{baseUrl}}/certificates/{{certificateId}}/download",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "certificates",
-                "{{certificateId}}",
-                "download"
+              "host": ["{{baseUrl}}"],
+              "path": ["certificates", "{{certificateId}}", "download"]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "10. Public pages",
+      "description": "What a visitor sees without logging in. These answers must never hold a private field.",
+      "item": [
+        {
+          "name": "Course list",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test('no private field', () => { const body = pm.response.json(); pm.expect(body.data).to.not.be.empty; body.data.forEach((course) => pm.expect(course).to.not.have.any.keys('status', 'reviewNote', 'reviewedBy', 'revisionId')); });",
+                  "pm.test('can be cached for a minute', () => { const body = pm.response.json(); pm.expect(body.success).to.eql(true); pm.expect(pm.response.headers.get('Cache-Control')).to.eql('public, max-age=60'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/public/courses?isFree=true&level=beginner&sort=newest&limit=5",
+              "host": ["{{baseUrl}}"],
+              "path": ["public", "courses"],
+              "query": [
+                {
+                  "key": "isFree",
+                  "value": "true"
+                },
+                {
+                  "key": "level",
+                  "value": "beginner"
+                },
+                {
+                  "key": "sort",
+                  "value": "newest"
+                },
+                {
+                  "key": "limit",
+                  "value": "5"
+                }
               ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Course list: search",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test('finds the course', () => { const body = pm.response.json(); pm.expect(body.total).to.eql(1); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/public/courses?search=Free course {{runId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["public", "courses"],
+              "query": [
+                {
+                  "key": "search",
+                  "value": "Free course {{runId}}"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Course list: unknown sort",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 400', () => pm.expect(pm.response.code).to.be.oneOf([400]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/public/courses?sort=cheapest",
+              "host": ["{{baseUrl}}"],
+              "path": ["public", "courses"],
+              "query": [
+                {
+                  "key": "sort",
+                  "value": "cheapest"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Categories",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test('has the category', () => { const body = pm.response.json(); pm.expect(body.data).to.include('trading'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/public/courses/categories",
+              "host": ["{{baseUrl}}"],
+              "path": ["public", "courses", "categories"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Course page",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "if (pm.response.code < 300) pm.collectionVariables.set('publicTeacherId', pm.response.json().data.teacher.id);",
+                  "pm.test('has totals and a teacher', () => { const body = pm.response.json(); pm.expect(body.data.lessonCount).to.eql(2); pm.expect(body.data.teacher).to.have.all.keys('id', 'name', 'avatarUrl'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/public/courses/{{courseSlug}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["public", "courses", "{{courseSlug}}"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Unknown course",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 404', () => pm.expect(pm.response.code).to.be.oneOf([404]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/public/courses/no-such-course",
+              "host": ["{{baseUrl}}"],
+              "path": ["public", "courses", "no-such-course"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Lesson titles",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test('no links or notes', () => { const body = pm.response.json(); pm.expect(body.data).to.have.lengthOf(2); body.data.forEach((lesson) => pm.expect(lesson).to.not.have.any.keys('videoUrl', 'notes', 'meetingUrl', 'recordingUrl')); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/public/courses/{{courseSlug}}/lessons",
+              "host": ["{{baseUrl}}"],
+              "path": ["public", "courses", "{{courseSlug}}", "lessons"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Reviews",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/public/courses/{{courseSlug}}/reviews?limit=5",
+              "host": ["{{baseUrl}}"],
+              "path": ["public", "courses", "{{courseSlug}}", "reviews"],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "5"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Teacher page",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test('no email or status', () => { const body = pm.response.json(); pm.expect(body.data).to.have.all.keys('id', 'name', 'avatarUrl', 'courses'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/public/teachers/{{publicTeacherId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["public", "teachers", "{{publicTeacherId}}"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Preview: not a free lesson",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 404', () => pm.expect(pm.response.code).to.be.oneOf([404]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/public/lessons/{{lessonId}}/preview",
+              "host": ["{{baseUrl}}"],
+              "path": ["public", "lessons", "{{lessonId}}", "preview"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Add a free preview lesson (admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));",
+                  "if (pm.response.code < 300) pm.collectionVariables.set('previewLessonId', pm.response.json().data.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/courses/{{paidCourseId}}/lessons",
+              "host": ["{{baseUrl}}"],
+              "path": ["courses", "{{paidCourseId}}", "lessons"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Preview\",\n  \"order\": 1,\n  \"videoUrl\": \"https://example.com/preview.mp4\",\n  \"durationSeconds\": 10,\n  \"isFreePreview\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Free preview",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test('has the video', () => { const body = pm.response.json(); pm.expect(body.data).to.have.all.keys('title', 'videoUrl', 'durationSeconds', 'notes'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/public/lessons/{{previewLessonId}}/preview",
+              "host": ["{{baseUrl}}"],
+              "path": ["public", "lessons", "{{previewLessonId}}", "preview"]
             }
           },
           "response": []

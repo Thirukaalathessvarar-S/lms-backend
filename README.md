@@ -45,7 +45,9 @@ Put these in `.env.local`. The file is ignored by git: never commit it. `.env.ex
 | `WEBSITE_URL` | Address of the public website. Links in emails start with it |
 | `STORAGE_ENDPOINT`, `STORAGE_REGION`, `STORAGE_BUCKET` | The private Neon Object Storage bucket for uploaded files |
 | `STORAGE_ACCESS_KEY_ID`, `STORAGE_SECRET_ACCESS_KEY` | The storage credential |
-| `MAIL_USER`, `MAIL_PASS` | Gmail address and app password. Leave both empty to only log the emails |
+| `MAIL_USER`, `MAIL_PASS` | Gmail address and app password. Leave both empty to only log the subject of each email |
+| `CORS_ORIGINS` | The websites that may call the API, with commas between them and no slash at the end. The app does not start without it |
+| `TRUST_PROXY_HOPS` | How many proxies stand in front of the API. Default `0`. A wrong number breaks the rate limits, because visitors are counted by IP |
 
 ### Using the development branch
 
@@ -59,7 +61,7 @@ $env:ENV_FILE = '.env.dev.local'; npm run start:dev
 ENV_FILE=.env.dev.local npm run start:dev
 ```
 
-The migration and e2e commands use `ENV_FILE` too. Without it they use `.env.local`.
+The migration commands use `ENV_FILE` too. Without it they use `.env.local`. The e2e tests write to the database, so they always use `.env.dev.local` and never send emails.
 
 ## Database changes
 
@@ -78,7 +80,15 @@ Register an account, then set its `role` to `super_admin` directly in the `users
 
 ## Scheduled jobs
 
-The app itself runs the jobs, every 15 minutes and daily at 9:00 Indian time. They submit exams past their deadline, complete ended live classes, send reminders and retry emails.
+The app itself runs the jobs, every 15 minutes and daily at 9:00 Indian time. They submit exams past their deadline, complete ended live classes, send reminders, retry emails and delete expired email links.
+
+## Public routes and limits
+
+Everything needs a login, except the routes listed in `test/route.e2e-spec.ts`. That test fails when a new route is public by accident.
+
+The rate limits are in `src/common/rateLimit` and above the routes in `src/auth/auth.controller.ts`. The counts are kept in memory, so two or more servers need shared storage such as Redis.
+
+Email links open `/reset-password#token=...` and `/verify-email#token=...` on the website.
 
 ## Compile and run the project
 

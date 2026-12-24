@@ -12,7 +12,10 @@ import { Role } from '../common/constants/role.js';
 import type { LoggedInUser } from '../common/decorators/currentUser.decorator.js';
 import { PageQueryDto } from '../common/dto/pageQuery.dto.js';
 import { AppEventName } from '../common/event/appEvent.js';
-import { TransactionService } from '../common/transaction/transaction.service.js';
+import {
+  type Transaction,
+  TransactionService,
+} from '../common/transaction/transaction.service.js';
 import { hasMinimumRole } from '../common/utils/hasMinimumRole.js';
 import { isUniqueViolation } from '../common/utils/isUniqueViolation.js';
 import { PagedResult } from '../common/utils/pagedResult.js';
@@ -30,6 +33,9 @@ export type NewAccount = {
   password: string;
 };
 
+type UserChanges = Pick<User, 'id'> &
+  Partial<Pick<User, 'status' | 'passwordHash' | 'passwordChangedAt'>>;
+
 @Injectable()
 export class UserService {
   constructor(
@@ -46,6 +52,8 @@ export class UserService {
       email: account.email,
       passwordHash,
       role,
+      // The super admin who makes a staff account already knows the person
+      isEmailVerified: role !== Role.Student,
     });
     const eventName =
       role === Role.Student
@@ -108,14 +116,23 @@ export class UserService {
       throw new BadRequestException('The current password is wrong');
     }
 
-    const passwordHash = await hash(
-      changePasswordDto.newPassword,
-      PASSWORD_HASH_ROUNDS,
+    await this.transactionService.run((transaction) =>
+      this.saveNewPassword(userId, changePasswordDto.newPassword, transaction),
     );
+  }
+
+  // Also ends every login from before the change
+  async saveNewPassword(
+    userId: string,
+    newPassword: string,
+    transaction: Transaction,
+  ): Promise<void> {
+    const passwordHash = await hash(newPassword, PASSWORD_HASH_ROUNDS);
+
     await this.saveAndTellUser(
-      userId,
-      { passwordHash },
+      { id: userId, passwordHash, passwordChangedAt: new Date() },
       AppEventName.UserPasswordChanged,
+      transaction,
     );
   }
 
@@ -124,9 +141,9 @@ export class UserService {
     admin: LoggedInUser,
   ): Promise<UserResponseDto> {
     await this.checkHasLowerRole(userId, admin);
-    await this.saveAndTellUser(
+    await this.saveStatus(
       userId,
-      { status: UserStatus.Suspended },
+      UserStatus.Suspended,
       AppEventName.UserSuspended,
     );
 
@@ -138,13 +155,24 @@ export class UserService {
     admin: LoggedInUser,
   ): Promise<UserResponseDto> {
     await this.checkHasLowerRole(userId, admin);
-    await this.saveAndTellUser(
+    await this.saveStatus(
       userId,
-      { status: UserStatus.Active },
+      UserStatus.Active,
       AppEventName.UserReactivated,
     );
 
     return this.findUser(userId);
+  }
+
+  async checkEmailIsVerified(userId: string): Promise<void> {
+    const user = await this.findUserOrFail(userId);
+    if (!user.isEmailVerified) {
+      throw new ForbiddenException('Verify your email first');
+    }
+  }
+
+  findUserByEmail(email: string): Promise<User | null> {
+    return this.userRepository.findOneBy({ email });
   }
 
   findUserWithPasswordHash(email: string): Promise<User | null> {
@@ -201,19 +229,27 @@ export class UserService {
     return user;
   }
 
-  private async saveAndTellUser(
+  private saveStatus(
     userId: string,
-    changes: Partial<Pick<User, 'status' | 'passwordHash'>>,
+    status: UserStatus,
     eventName: AppEventName,
   ): Promise<void> {
-    await this.transactionService.run(async ({ manager, addEvent }) => {
-      await manager.update(User, userId, changes);
-      addEvent({
-        name: eventName,
-        recipients: { userIds: [userId] },
-        details: {},
-        link: '/profile',
-      });
+    return this.transactionService.run((transaction) =>
+      this.saveAndTellUser({ id: userId, status }, eventName, transaction),
+    );
+  }
+
+  private async saveAndTellUser(
+    changes: UserChanges,
+    eventName: AppEventName,
+    { manager, addEvent }: Transaction,
+  ): Promise<void> {
+    await manager.update(User, changes.id, changes);
+    addEvent({
+      name: eventName,
+      recipients: { userIds: [changes.id] },
+      details: {},
+      link: '/profile',
     });
   }
 

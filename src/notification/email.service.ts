@@ -19,6 +19,14 @@ const MAX_EMAILS_PER_RETRY = 200;
 const RETRY_AFTER_MINUTES = 5;
 const DEFAULT_WEBSITE_URL = 'http://localhost:5173';
 
+export type Email = {
+  to: string;
+  title: string;
+  body: string;
+  // Path on the website
+  link: string;
+};
+
 @Injectable()
 export class EmailService {
   private readonly logger = new Logger(EmailService.name);
@@ -46,6 +54,17 @@ export class EmailService {
       { emailStatus: EmailStatus.Failed },
     );
     await this.sendPending({ createdAt: LessThan(retryBefore) });
+  }
+
+  async sendEmail({ to, title, body, link }: Email): Promise<void> {
+    const websiteUrl =
+      this.configService.get<string>('WEBSITE_URL') ?? DEFAULT_WEBSITE_URL;
+    const url = new URL(link, websiteUrl).toString();
+    const email = NotificationEmail({ title, body, url });
+    const html = await render(email);
+    const text = await render(email, { plainText: true });
+
+    await this.mailer.send({ to, subject: title, html, text });
   }
 
   private async sendPending(
@@ -84,7 +103,12 @@ export class EmailService {
     }
 
     try {
-      await this.send(notification);
+      await this.sendEmail({
+        to: notification.user.email,
+        title: notification.title,
+        body: notification.body,
+        link: notification.link,
+      });
       await this.saveStatus(notification.id, EmailStatus.Sent);
     } catch (error) {
       const reason = error instanceof Error ? error.message : String(error);
@@ -95,25 +119,6 @@ export class EmailService {
         await this.saveStatus(notification.id, EmailStatus.Failed);
       }
     }
-  }
-
-  private async send(notification: Notification): Promise<void> {
-    const websiteUrl =
-      this.configService.get<string>('WEBSITE_URL') ?? DEFAULT_WEBSITE_URL;
-    const email = NotificationEmail({
-      title: notification.title,
-      body: notification.body,
-      url: new URL(notification.link, websiteUrl).toString(),
-    });
-    const html = await render(email);
-    const text = await render(email, { plainText: true });
-
-    await this.mailer.send({
-      to: notification.user.email,
-      subject: notification.title,
-      html,
-      text,
-    });
   }
 
   private async saveStatus(

@@ -19,6 +19,7 @@ import { CompletionService } from '../completion/completion.service.js';
 import { CourseService } from '../course/course.service.js';
 import { Course, CourseStatus } from '../course/entity/course.entity.js';
 import { User } from '../user/entity/user.entity.js';
+import { UserService } from '../user/user.service.js';
 import { CourseStudentResponseDto } from './dto/courseStudentResponse.dto.js';
 import { EnrollmentResponseDto } from './dto/enrollmentResponse.dto.js';
 import {
@@ -41,12 +42,14 @@ export class EnrollmentService {
     private readonly transactionService: TransactionService,
     private readonly batchService: BatchService,
     private readonly completionService: CompletionService,
+    private readonly userService: UserService,
   ) {}
 
   async enroll(
     courseId: string,
     user: LoggedInUser,
   ): Promise<EnrollmentResponseDto> {
+    await this.userService.checkEmailIsVerified(user.id);
     const course = await this.courseService.findVisibleCourseOrFail(
       courseId,
       user,

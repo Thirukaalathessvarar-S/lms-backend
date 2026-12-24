@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
+import { UserTokenService } from '../auth/userToken.service.js';
 import { TransactionService } from '../common/transaction/transaction.service.js';
 import { CompletionService } from '../completion/completion.service.js';
 import { ExamAttemptService } from '../exam/examAttempt.service.js';
@@ -23,6 +24,7 @@ export class JobService {
     private readonly emailService: EmailService,
     private readonly reminderService: ReminderService,
     private readonly reminderQueryService: ReminderQueryService,
+    private readonly userTokenService: UserTokenService,
   ) {}
 
   @Cron(EVERY_15_MINUTES, { waitForCompletion: true })
@@ -54,6 +56,9 @@ export class JobService {
     );
     await this.runJob('inactive students', () =>
       this.reminderService.remindInactiveStudents(),
+    );
+    await this.runJob('delete expired tokens', () =>
+      this.userTokenService.deleteExpiredTokens(),
     );
   }
 
