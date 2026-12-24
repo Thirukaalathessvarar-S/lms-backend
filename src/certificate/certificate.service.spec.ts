@@ -1,6 +1,8 @@
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import type { ConfigService } from '@nestjs/config';
 import type { Repository } from 'typeorm';
+import { AppEventName } from '../common/event/appEvent.js';
+import { createTestTransaction } from '../common/transaction/createTestTransaction.js';
 import { CertificateService } from './certificate.service.js';
 import { CertificateValidity } from './dto/verifiedCertificate.dto.js';
 import type { Certificate } from './entity/certificate.entity.js';
@@ -27,6 +29,7 @@ function createServiceWith(certificate: Partial<Certificate> | null) {
   return new CertificateService(
     certificateRepository as unknown as Repository<Certificate>,
     configService as unknown as ConfigService,
+    createTestTransaction({ save: vi.fn() }).transactionService,
   );
 }
 
@@ -91,5 +94,43 @@ describe('CertificateService', () => {
     await expect(
       certificateService.revokeCertificate('code-1', 'Again'),
     ).rejects.toThrow(ConflictException);
+  });
+
+  it('gives back a certificate that a penalty had revoked', async () => {
+    const certificateService = createServiceWith(null);
+    const certificate = {
+      ...revokedCertificate,
+      enrollmentId: 'enrollment-1',
+      revokedByPenalty: true,
+    };
+    const { transaction, events } = createTestTransaction({
+      findBy: async () => [certificate],
+      find: async () => [],
+      save: vi.fn(),
+    });
+
+    await certificateService.issueCertificates(['enrollment-1'], transaction);
+
+    expect(certificate.revokedAt).toBeNull();
+    expect(certificate.certificateCode).toBe('code-1');
+    expect(events[0].name).toBe(AppEventName.CertificateRestored);
+  });
+
+  it('does not give back a certificate that an admin revoked', async () => {
+    const certificateService = createServiceWith(null);
+    const certificate = {
+      ...revokedCertificate,
+      enrollmentId: 'enrollment-1',
+      revokedByPenalty: false,
+    };
+    const { transaction } = createTestTransaction({
+      findBy: async () => [certificate],
+      find: async () => [],
+      save: vi.fn(),
+    });
+
+    await certificateService.issueCertificates(['enrollment-1'], transaction);
+
+    expect(certificate.revokedAt).not.toBeNull();
   });
 });

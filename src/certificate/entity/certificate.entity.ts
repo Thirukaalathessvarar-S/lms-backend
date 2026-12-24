@@ -58,4 +58,9 @@ export class Certificate {
 
   @Column({ type: 'text', nullable: true })
   revokeReason: string | null;
+
+  // Only these come back by themselves when the penalty is gone. A certificate
+  // that an admin revoked by hand stays revoked.
+  @Column({ type: 'boolean', default: false })
+  revokedByPenalty: boolean;
 }

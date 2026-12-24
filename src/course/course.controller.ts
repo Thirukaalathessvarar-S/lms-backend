@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Param,
   Patch,
@@ -78,6 +79,36 @@ export class CourseController {
     @CurrentUser() user: LoggedInUser,
   ): Promise<CourseResponseDto> {
     return this.courseService.updateCourse(courseId, updateCourseDto, user);
+  }
+
+  @Roles(Role.Teacher)
+  @ResponseMessage('course deleted')
+  @Delete(':courseId')
+  removeCourse(
+    @Param('courseId', { schema: idSchema }) courseId: string,
+    @CurrentUser() user: LoggedInUser,
+  ): Promise<void> {
+    return this.courseService.removeCourse(courseId, user);
+  }
+
+  @Roles(Role.Teacher)
+  @ResponseMessage('course unpublished')
+  @Patch(':courseId/unpublish')
+  unpublishCourse(
+    @Param('courseId', { schema: idSchema }) courseId: string,
+    @CurrentUser() user: LoggedInUser,
+  ): Promise<CourseResponseDto> {
+    return this.courseService.unpublishCourse(courseId, user);
+  }
+
+  @Roles(Role.Teacher)
+  @ResponseMessage('course published')
+  @Patch(':courseId/publish')
+  publishCourse(
+    @Param('courseId', { schema: idSchema }) courseId: string,
+    @CurrentUser() user: LoggedInUser,
+  ): Promise<CourseResponseDto> {
+    return this.courseService.publishCourse(courseId, user);
   }
 
   @Roles(Role.Teacher)

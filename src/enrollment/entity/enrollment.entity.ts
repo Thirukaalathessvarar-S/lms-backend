@@ -66,4 +66,9 @@ export class Enrollment {
 
   @Column({ type: 'timestamptz', nullable: true })
   completedAt: Date | null;
+
+  // Kept here while a penalty takes the completion away, so it can be given
+  // back when the penalty is gone
+  @Column({ type: 'timestamptz', nullable: true })
+  heldCompletedAt: Date | null;
 }

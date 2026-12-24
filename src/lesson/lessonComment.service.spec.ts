@@ -3,8 +3,9 @@ import {
   ForbiddenException,
   NotFoundException,
 } from '@nestjs/common';
-import type { DataSource, Repository } from 'typeorm';
+import type { Repository } from 'typeorm';
 import { Role } from '../common/constants/role.js';
+import { createTestTransaction } from '../common/transaction/createTestTransaction.js';
 import { LessonComment } from './entity/lessonComment.entity.js';
 import type { LessonAccessService } from './lessonAccess.service.js';
 import { LessonCommentService } from './lessonComment.service.js';
@@ -34,26 +35,25 @@ function createServiceWith(comment: object) {
     save: vi.fn().mockResolvedValue({ id: 'reply-1' }),
     update: vi.fn(),
   };
-  const dataSource = {
-    transaction: vi.fn((work: (value: unknown) => unknown) => work(manager)),
-  };
+  const { transactionService, events } = createTestTransaction(manager);
   const lessonAccessService = {
     findOpenLessonOrFail: vi.fn(async (_lessonId, user) => ({
       isStaff: user.id === teacher.id,
+      lesson: { id: 'lesson-1', course: { teacherId: teacher.id } },
     })),
   };
   const lessonCommentService = new LessonCommentService(
     commentRepository as unknown as Repository<LessonComment>,
-    dataSource as unknown as DataSource,
+    transactionService,
     lessonAccessService as unknown as LessonAccessService,
   );
 
-  return { lessonCommentService, commentRepository, manager };
+  return { lessonCommentService, manager, events };
 }
 
 describe('LessonCommentService', () => {
   it('saves the doubt of a student hidden', async () => {
-    const { lessonCommentService, commentRepository } = createServiceWith({});
+    const { lessonCommentService, manager, events } = createServiceWith({});
 
     await lessonCommentService.createComment(
       'lesson-1',
@@ -61,9 +61,10 @@ describe('LessonCommentService', () => {
       asker,
     );
 
-    expect(commentRepository.save).toHaveBeenCalledWith(
+    expect(manager.save).toHaveBeenCalledWith(
       expect.objectContaining({ isApproved: false, authorRole: Role.Student }),
     );
+    expect(events[0].recipients.userIds).toEqual([teacher.id]);
   });
 
   it('publishes the thread when staff reply', async () => {

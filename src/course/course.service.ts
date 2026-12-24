@@ -6,23 +6,39 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import {
-  EntityManager,
+  type EntityTarget,
   type FindOptionsOrder,
   type FindOptionsWhere,
+  In,
+  Not,
   Repository,
 } from 'typeorm';
-import { Role } from '../common/constants/role.js';
 import type { LoggedInUser } from '../common/decorators/currentUser.decorator.js';
 import { PageQueryDto } from '../common/dto/pageQuery.dto.js';
-import { hasMinimumRole } from '../common/utils/hasMinimumRole.js';
+import { AppEventName } from '../common/event/appEvent.js';
+import {
+  type Transaction,
+  TransactionService,
+} from '../common/transaction/transaction.service.js';
 import { isCourseStaff } from '../common/utils/isCourseStaff.js';
 import { isUniqueViolation } from '../common/utils/isUniqueViolation.js';
 import { makeSlug } from '../common/utils/makeSlug.js';
 import { PagedResult } from '../common/utils/pagedResult.js';
+import {
+  Enrollment,
+  EnrollmentStatus,
+} from '../enrollment/entity/enrollment.entity.js';
+import { Lesson } from '../lesson/entity/lesson.entity.js';
+import { CourseRevisionService } from './courseRevision.service.js';
 import { CourseResponseDto } from './dto/courseResponse.dto.js';
 import { CreateCourseDto } from './dto/createCourse.dto.js';
 import { UpdateCourseDto } from './dto/updateCourse.dto.js';
 import { Course, CourseStatus } from './entity/course.entity.js';
+import {
+  CourseRevision,
+  RevisionStatus,
+} from './entity/courseRevision.entity.js';
+import type { RevisionItem } from './entity/revisionItem.js';
 
 const SUBMITTABLE_STATUSES = [
   CourseStatus.Draft,
@@ -35,6 +51,10 @@ export class CourseService {
   constructor(
     @InjectRepository(Course)
     private readonly courseRepository: Repository<Course>,
+    @InjectRepository(Enrollment)
+    private readonly enrollmentRepository: Repository<Enrollment>,
+    private readonly transactionService: TransactionService,
+    private readonly courseRevisionService: CourseRevisionService,
   ) {}
 
   findLiveCourses(
@@ -100,6 +120,9 @@ export class CourseService {
     user: LoggedInUser,
   ): Promise<CourseResponseDto> {
     const course = await this.findEditableCourseOrFail(courseId, user);
+    if (this.courseRevisionService.needsRevision(course, user)) {
+      return this.saveInRevision(course, updateCourseDto);
+    }
 
     course.title = updateCourseDto.title ?? course.title;
     course.description = updateCourseDto.description ?? course.description;
@@ -107,7 +130,6 @@ export class CourseService {
     course.category = updateCourseDto.category ?? course.category;
     course.level = updateCourseDto.level ?? course.level;
     course.price = updateCourseDto.price ?? course.price;
-    course.status = this.findStatusAfterEdit(course, user);
     const savedCourse = await this.courseRepository.save(course);
 
     return CourseResponseDto.fromEntity(savedCourse);
@@ -123,9 +145,17 @@ export class CourseService {
     }
 
     course.status = CourseStatus.Pending;
-    const savedCourse = await this.courseRepository.save(course);
 
-    return CourseResponseDto.fromEntity(savedCourse);
+    return this.transactionService.run(async (transaction) => {
+      transaction.addEvent({
+        name: AppEventName.CourseSubmitted,
+        recipients: { includesAdmins: true },
+        details: { courseTitle: course.title },
+        link: `/courses/${course.id}`,
+      });
+
+      return this.saveCourse(course, transaction);
+    });
   }
 
   async approveCourse(
@@ -138,32 +168,105 @@ export class CourseService {
     course.reviewNote = null;
     course.reviewedById = adminId;
     course.publishedAt = course.publishedAt ?? new Date();
+
+    return this.saveAndTellTeacher(course, AppEventName.CourseApproved);
+  }
+
+  async rejectCourse(
+    courseId: string,
+    reviewNote: string,
+    adminId: string,
+  ): Promise<CourseResponseDto> {
+    const course = await this.findPendingCourseOrFail(courseId);
+
+    course.status = CourseStatus.Rejected;
+    course.reviewNote = reviewNote;
+    course.reviewedById = adminId;
+
+    return this.saveAndTellTeacher(course, AppEventName.CourseRejected);
+  }
+
+  async requestChanges(
+    courseId: string,
+    reviewNote: string,
+    adminId: string,
+  ): Promise<CourseResponseDto> {
+    const course = await this.findPendingCourseOrFail(courseId);
+
+    course.status = CourseStatus.ChangesRequested;
+    course.reviewNote = reviewNote;
+    course.reviewedById = adminId;
+
+    return this.saveAndTellTeacher(course, AppEventName.CourseChangesRequested);
+  }
+
+  async unpublishCourse(
+    courseId: string,
+    user: LoggedInUser,
+  ): Promise<CourseResponseDto> {
+    const course = await this.findEditableCourseOrFail(courseId, user);
+    if (course.status !== CourseStatus.Approved) {
+      throw new ConflictException('Only an approved course can be unpublished');
+    }
+
+    course.status = CourseStatus.Unpublished;
+    if (course.teacherId === user.id) {
+      return this.transactionService.run((transaction) =>
+        this.saveCourse(course, transaction),
+      );
+    }
+
+    return this.saveAndTellTeacher(course, AppEventName.CourseUnpublished);
+  }
+
+  async publishCourse(
+    courseId: string,
+    user: LoggedInUser,
+  ): Promise<CourseResponseDto> {
+    const course = await this.findEditableCourseOrFail(courseId, user);
+    if (course.status !== CourseStatus.Unpublished) {
+      throw new ConflictException(
+        'Only an unpublished course can be published',
+      );
+    }
+
+    course.status = CourseStatus.Approved;
     const savedCourse = await this.courseRepository.save(course);
 
     return CourseResponseDto.fromEntity(savedCourse);
   }
 
-  rejectCourse(
-    courseId: string,
-    reviewNote: string,
-    adminId: string,
-  ): Promise<CourseResponseDto> {
-    return this.sendBackToTeacher(courseId, {
-      status: CourseStatus.Rejected,
-      reviewNote,
-      reviewedById: adminId,
-    });
-  }
+  async removeCourse(courseId: string, user: LoggedInUser): Promise<void> {
+    const course = await this.findEditableCourseOrFail(courseId, user);
 
-  requestChanges(
-    courseId: string,
-    reviewNote: string,
-    adminId: string,
-  ): Promise<CourseResponseDto> {
-    return this.sendBackToTeacher(courseId, {
-      status: CourseStatus.ChangesRequested,
-      reviewNote,
-      reviewedById: adminId,
+    await this.transactionService.run(async (transaction) => {
+      const { manager, addEvent } = transaction;
+      // An enrollment locks the course too, so nobody can join while it is deleted
+      await manager.findOne(Course, {
+        where: { id: courseId },
+        lock: { mode: 'pessimistic_write' },
+      });
+      const hasHadStudents = await manager.existsBy(Enrollment, { courseId });
+      if (hasHadStudents) {
+        throw new ConflictException(
+          'This course has had students. Unpublish it instead',
+        );
+      }
+
+      await manager.delete(CourseRevision, {
+        courseId,
+        status: Not(RevisionStatus.Approved),
+      });
+      await manager.softDelete(Lesson, { courseId });
+      await manager.softDelete(Course, courseId);
+      if (course.teacherId !== user.id) {
+        addEvent({
+          name: AppEventName.CourseDeleted,
+          recipients: { userIds: [course.teacherId] },
+          details: { courseTitle: course.title },
+          link: '/courses/mine',
+        });
+      }
     });
   }
 
@@ -173,7 +276,12 @@ export class CourseService {
   ): Promise<Course> {
     const course = await this.findCourseOrFail(courseId);
     const isLive = course.status === CourseStatus.Approved;
-    if (!isLive && !isCourseStaff(course, user)) {
+    if (isLive || isCourseStaff(course, user)) {
+      return course;
+    }
+
+    const isStudent = await this.isStudentOfUnpublished(course, user.id);
+    if (!isStudent) {
       throw new NotFoundException('Course not found');
     }
 
@@ -192,16 +300,27 @@ export class CourseService {
     return course;
   }
 
-  // Lessons are part of the course, so changing one also needs a new approval
-  async recordLessonEdit(
-    course: Course,
+  // Finds the course of a lesson, quiz, assignment or exam. A new one is not
+  // live yet, so its course is known only from the revision that holds it.
+  async findEditableCourseOfItemOrFail<Content extends object>(
+    itemEntity: EntityTarget<RevisionItem<Content>>,
+    item: { id: string; liveCourseId: string | undefined },
     user: LoggedInUser,
-    manager: EntityManager,
-  ): Promise<void> {
-    const status = this.findStatusAfterEdit(course, user);
-    if (status !== course.status) {
-      await manager.update(Course, course.id, { status });
+  ): Promise<Course> {
+    if (item.liveCourseId) {
+      return this.findEditableCourseOrFail(item.liveCourseId, user);
     }
+
+    const newItem = await this.courseRevisionService.findOpenItem(
+      itemEntity,
+      item.id,
+      this.courseRepository.manager,
+    );
+    if (!newItem) {
+      throw new NotFoundException('Not found in any course');
+    }
+
+    return this.findEditableCourseOrFail(newItem.revision.courseId, user);
   }
 
   private async findCoursePage(
@@ -215,7 +334,9 @@ export class CourseService {
       skip: pageQuery.skip,
       take: pageQuery.limit,
     });
-    const courseResponses = courses.map(CourseResponseDto.fromEntity);
+    const courseResponses = courses.map((course) =>
+      CourseResponseDto.fromEntity(course),
+    );
 
     return new PagedResult(courseResponses, total, pageQuery.skip);
   }
@@ -231,31 +352,63 @@ export class CourseService {
     }
   }
 
-  private findStatusAfterEdit(
+  private async saveInRevision(
     course: Course,
-    user: LoggedInUser,
-  ): CourseStatus {
-    const isLive = course.status === CourseStatus.Approved;
-    const isAdmin = hasMinimumRole(user.role, Role.Admin);
-    if (isLive && !isAdmin) {
-      return CourseStatus.Pending;
-    }
+    updateCourseDto: UpdateCourseDto,
+  ): Promise<CourseResponseDto> {
+    const revision = await this.transactionService.run(({ manager }) =>
+      this.courseRevisionService.saveCourseChanges(
+        course.id,
+        updateCourseDto,
+        manager,
+      ),
+    );
 
-    return course.status;
+    return CourseResponseDto.fromRevision(course, revision);
   }
 
-  private async sendBackToTeacher(
-    courseId: string,
-    decision: Pick<Course, 'status' | 'reviewNote' | 'reviewedById'>,
+  private saveAndTellTeacher(
+    course: Course,
+    eventName: AppEventName,
   ): Promise<CourseResponseDto> {
-    const course = await this.findPendingCourseOrFail(courseId);
+    return this.transactionService.run(async (transaction) => {
+      transaction.addEvent({
+        name: eventName,
+        recipients: { userIds: [course.teacherId] },
+        details: {
+          courseTitle: course.title,
+          reason: course.reviewNote ?? undefined,
+        },
+        link: `/courses/${course.id}`,
+      });
 
-    course.status = decision.status;
-    course.reviewNote = decision.reviewNote;
-    course.reviewedById = decision.reviewedById;
-    const savedCourse = await this.courseRepository.save(course);
+      return this.saveCourse(course, transaction);
+    });
+  }
+
+  private async saveCourse(
+    course: Course,
+    { manager }: Transaction,
+  ): Promise<CourseResponseDto> {
+    const savedCourse = await manager.save(course);
 
     return CourseResponseDto.fromEntity(savedCourse);
+  }
+
+  // Students who joined before the course was unpublished keep everything
+  private async isStudentOfUnpublished(
+    course: Course,
+    userId: string,
+  ): Promise<boolean> {
+    if (course.status !== CourseStatus.Unpublished) {
+      return false;
+    }
+
+    return this.enrollmentRepository.existsBy({
+      courseId: course.id,
+      studentId: userId,
+      status: In([EnrollmentStatus.Active, EnrollmentStatus.Completed]),
+    });
   }
 
   private async findPendingCourseOrFail(courseId: string): Promise<Course> {

@@ -1,6 +1,7 @@
 import { DataSource } from 'typeorm';
+import { ENV_FILE } from '../common/constants/envFile.js';
 
-process.loadEnvFile('.env.local');
+process.loadEnvFile(ENV_FILE);
 
 // Used only by the TypeORM command line. Migrations need the direct connection.
 export default new DataSource({

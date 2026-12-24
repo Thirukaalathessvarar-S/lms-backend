@@ -3,7 +3,7 @@ import type { Repository } from 'typeorm';
 import { Role } from '../common/constants/role.js';
 import { CourseStatus } from '../course/entity/course.entity.js';
 import type { EnrollmentService } from '../enrollment/enrollment.service.js';
-import type { Lesson } from './entity/lesson.entity.js';
+import { type Lesson, LessonType } from './entity/lesson.entity.js';
 import type { LessonProgress } from './entity/lessonProgress.entity.js';
 import { LessonAccessService } from './lessonAccess.service.js';
 
@@ -15,10 +15,13 @@ type Situation = {
   isPreviousCompleted?: boolean;
   isFreePreview?: boolean;
   courseStatus?: CourseStatus;
+  type?: LessonType;
 };
 
 function createServiceFor(situation: Situation) {
   const lesson = {
+    id: 'lesson-2',
+    type: situation.type ?? LessonType.Video,
     order: 2,
     isFreePreview: situation.isFreePreview ?? false,
     course: {
@@ -32,15 +35,13 @@ function createServiceFor(situation: Situation) {
       .mockResolvedValueOnce(lesson)
       .mockResolvedValueOnce({ id: 'previous-lesson' }),
   };
-  const previousProgress = {
-    completedAt: situation.isPreviousCompleted ? new Date() : null,
-  };
   const enrollment = situation.isEnrolled ? { id: 'enrollment-1' } : null;
 
   return new LessonAccessService(
     lessonRepository as unknown as Repository<Lesson>,
     {
-      findOneBy: async () => previousProgress,
+      existsBy: async ({ lessonId }: { lessonId: string }) =>
+        lessonId === 'previous-lesson' && situation.isPreviousCompleted,
     } as unknown as Repository<LessonProgress>,
     {
       findCurrentEnrollment: async () => enrollment,
@@ -112,5 +113,34 @@ describe('LessonAccessService', () => {
     );
 
     expect(access.isStaff).toBe(true);
+  });
+
+  it('opens a live class before the lessons in front of it are done', async () => {
+    const lessonAccessService = createServiceFor({
+      isEnrolled: true,
+      type: LessonType.Live,
+    });
+
+    const access = await lessonAccessService.findOpenLessonOrFail(
+      'lesson-2',
+      student,
+    );
+
+    expect(access.isUnlocked).toBe(true);
+  });
+
+  it('keeps an unpublished course open for its students', async () => {
+    const lessonAccessService = createServiceFor({
+      isEnrolled: true,
+      isPreviousCompleted: true,
+      courseStatus: CourseStatus.Unpublished,
+    });
+
+    const access = await lessonAccessService.findOpenLessonOrFail(
+      'lesson-2',
+      student,
+    );
+
+    expect(access.isUnlocked).toBe(true);
   });
 });

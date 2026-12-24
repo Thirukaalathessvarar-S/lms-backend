@@ -6,7 +6,6 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import {
-  DataSource,
   EntityManager,
   type FindOptionsOrder,
   type FindOptionsWhere,
@@ -18,10 +17,13 @@ import {
 import { Role } from '../common/constants/role.js';
 import type { LoggedInUser } from '../common/decorators/currentUser.decorator.js';
 import { PageQueryDto } from '../common/dto/pageQuery.dto.js';
+import { type AppEvent, AppEventName } from '../common/event/appEvent.js';
+import { TransactionService } from '../common/transaction/transaction.service.js';
 import { PagedResult } from '../common/utils/pagedResult.js';
 import { CommentResponseDto } from './dto/commentResponse.dto.js';
 import { CreateCommentDto } from './dto/createComment.dto.js';
 import { LikeResponseDto } from './dto/likeResponse.dto.js';
+import { Lesson } from './entity/lesson.entity.js';
 import { LessonComment } from './entity/lessonComment.entity.js';
 import { LessonCommentReaction } from './entity/lessonCommentReaction.entity.js';
 import { LessonAccessService } from './lessonAccess.service.js';
@@ -31,6 +33,7 @@ import { LessonAccessService } from './lessonAccess.service.js';
 type CommentAccess = {
   comment: LessonComment;
   topComment: LessonComment;
+  lesson: Lesson;
   isStaff: boolean;
 };
 
@@ -39,7 +42,7 @@ export class LessonCommentService {
   constructor(
     @InjectRepository(LessonComment)
     private readonly commentRepository: Repository<LessonComment>,
-    private readonly dataSource: DataSource,
+    private readonly transactionService: TransactionService,
     private readonly lessonAccessService: LessonAccessService,
   ) {}
 
@@ -92,10 +95,8 @@ export class LessonCommentService {
       );
     }
 
-    const { isStaff } = await this.lessonAccessService.findOpenLessonOrFail(
-      lessonId,
-      user,
-    );
+    const { lesson, isStaff } =
+      await this.lessonAccessService.findOpenLessonOrFail(lessonId, user);
     const comment = this.commentRepository.create({
       lessonId,
       authorId: user.id,
@@ -103,9 +104,22 @@ export class LessonCommentService {
       authorRole: this.findAuthorRole(isStaff, user),
       isApproved: isStaff,
     });
-    const savedComment = await this.commentRepository.save(comment);
+    const commentId = await this.transactionService.run(
+      async ({ manager, addEvent }) => {
+        const savedComment = await manager.save(comment);
+        if (!isStaff) {
+          addEvent(
+            this.createEvent(AppEventName.CommentAsked, lesson, [
+              lesson.course.teacherId,
+            ]),
+          );
+        }
 
-    return this.findCommentResponse(savedComment.id);
+        return savedComment.id;
+      },
+    );
+
+    return this.findCommentResponse(commentId);
   }
 
   async updateComment(
@@ -118,7 +132,7 @@ export class LessonCommentService {
       throw new ForbiddenException('You can edit only your own comments');
     }
 
-    await this.dataSource.transaction(async (manager) => {
+    await this.transactionService.run(async ({ manager }) => {
       await this.lockThreadOrFail(comment.parentId ?? comment.id, manager);
       await manager.update(LessonComment, comment.id, { body, isEdited: true });
       if (this.isDoubt(comment)) {
@@ -130,15 +144,22 @@ export class LessonCommentService {
   }
 
   async removeComment(commentId: string, user: LoggedInUser): Promise<void> {
-    const { comment, topComment, isStaff } =
+    const { comment, topComment, lesson, isStaff } =
       await this.findVisibleCommentOrFail(commentId, user);
     if (comment.authorId !== user.id && !isStaff) {
       throw new ForbiddenException('You can delete only your own comments');
     }
 
-    await this.dataSource.transaction(async (manager) => {
+    await this.transactionService.run(async ({ manager, addEvent }) => {
       await this.lockThreadOrFail(topComment.id, manager);
       await this.removeWithReplies(comment.id, manager);
+      if (comment.authorId !== user.id) {
+        addEvent(
+          this.createEvent(AppEventName.CommentRemoved, lesson, [
+            comment.authorId,
+          ]),
+        );
+      }
       if (comment.parentId && this.isDoubt(topComment)) {
         await this.hideThreadWithoutStaffReply(topComment.id, manager);
       }
@@ -154,7 +175,7 @@ export class LessonCommentService {
       user,
     );
 
-    return this.dataSource.transaction(async (manager) => {
+    return this.transactionService.run(async ({ manager }) => {
       await this.lockThreadOrFail(topComment.id, manager);
       const reaction = { commentId: comment.id, userId: user.id };
       const removed = await manager.delete(LessonCommentReaction, reaction);
@@ -184,7 +205,9 @@ export class LessonCommentService {
       skip: pageQuery.skip,
       take: pageQuery.limit,
     });
-    const commentResponses = comments.map(CommentResponseDto.fromEntity);
+    const commentResponses = comments.map((comment) =>
+      CommentResponseDto.fromEntity(comment),
+    );
 
     return new PagedResult(commentResponses, total, pageQuery.skip);
   }
@@ -195,17 +218,19 @@ export class LessonCommentService {
     body: string,
     user: LoggedInUser,
   ): Promise<CommentResponseDto> {
-    const { comment: parent, isStaff } = await this.findVisibleCommentOrFail(
-      parentId,
-      user,
-    );
+    const {
+      comment: parent,
+      lesson,
+      isStaff,
+    } = await this.findVisibleCommentOrFail(parentId, user);
     this.checkCanReply(
       parent,
       lessonId,
       isStaff || parent.authorId === user.id,
     );
 
-    const replyId = await this.dataSource.transaction(async (manager) => {
+    const replyId = await this.transactionService.run(async (transaction) => {
+      const { manager, addEvent } = transaction;
       const lockedParent = await this.lockThreadOrFail(parent.id, manager);
       const reply = await manager.save(LessonComment, {
         lessonId,
@@ -218,6 +243,15 @@ export class LessonCommentService {
       if (isStaff) {
         await this.setThreadApproval(parent.id, true, manager);
       }
+      addEvent(
+        isStaff
+          ? this.createEvent(AppEventName.CommentReplied, lesson, [
+              parent.authorId,
+            ])
+          : this.createEvent(AppEventName.CommentFollowUp, lesson, [
+              lesson.course.teacherId,
+            ]),
+      );
 
       return reply.id;
     });
@@ -245,10 +279,11 @@ export class LessonCommentService {
     user: LoggedInUser,
   ): Promise<CommentAccess> {
     const comment = await this.findCommentOrFail(commentId);
-    const { isStaff } = await this.lessonAccessService.findOpenLessonOrFail(
-      comment.lessonId,
-      user,
-    );
+    const { lesson, isStaff } =
+      await this.lessonAccessService.findOpenLessonOrFail(
+        comment.lessonId,
+        user,
+      );
     const topComment = comment.parentId
       ? await this.findCommentOrFail(comment.parentId)
       : comment;
@@ -258,7 +293,7 @@ export class LessonCommentService {
       throw new NotFoundException('Comment not found');
     }
 
-    return { comment, topComment, isStaff };
+    return { comment, topComment, lesson, isStaff };
   }
 
   private async findCommentOrFail(commentId: string): Promise<LessonComment> {
@@ -279,6 +314,19 @@ export class LessonCommentService {
     });
 
     return CommentResponseDto.fromEntity(comment);
+  }
+
+  private createEvent(
+    name: AppEventName,
+    lesson: Lesson,
+    userIds: string[],
+  ): AppEvent {
+    return {
+      name,
+      recipients: { userIds },
+      details: { courseTitle: lesson.course.title, itemTitle: lesson.title },
+      link: `/lessons/${lesson.id}`,
+    };
   }
 
   // A teacher who takes someone else's course is a student there, and must not

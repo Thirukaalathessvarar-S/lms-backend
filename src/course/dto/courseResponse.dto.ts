@@ -1,4 +1,5 @@
 import { Course, CourseLevel, CourseStatus } from '../entity/course.entity.js';
+import { CourseRevision } from '../entity/courseRevision.entity.js';
 
 export class CourseResponseDto {
   id: string;
@@ -17,6 +18,8 @@ export class CourseResponseDto {
   publishedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
+  // Set when these values wait for approval and are not live yet
+  revisionId: string | null;
 
   static fromEntity(course: Course): CourseResponseDto {
     return {
@@ -36,6 +39,23 @@ export class CourseResponseDto {
       publishedAt: course.publishedAt,
       createdAt: course.createdAt,
       updatedAt: course.updatedAt,
+      revisionId: null,
+    };
+  }
+
+  static fromRevision(
+    course: Course,
+    revision: CourseRevision,
+  ): CourseResponseDto {
+    return {
+      ...CourseResponseDto.fromEntity(course),
+      title: revision.title ?? course.title,
+      description: revision.description ?? course.description,
+      thumbnailUrl: revision.thumbnailUrl ?? course.thumbnailUrl,
+      category: revision.category ?? course.category,
+      level: revision.level ?? course.level,
+      price: revision.price ?? course.price,
+      revisionId: revision.id,
     };
   }
 }

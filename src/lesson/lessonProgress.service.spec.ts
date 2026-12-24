@@ -1,6 +1,8 @@
 import { ConflictException, ForbiddenException } from '@nestjs/common';
-import type { DataSource, Repository } from 'typeorm';
+import type { Repository } from 'typeorm';
 import { Role } from '../common/constants/role.js';
+import { createTestTransaction } from '../common/transaction/createTestTransaction.js';
+import type { CompletionService } from '../completion/completion.service.js';
 import type { EnrollmentService } from '../enrollment/enrollment.service.js';
 import type { LessonProgress } from './entity/lessonProgress.entity.js';
 import type { LessonAccessService } from './lessonAccess.service.js';
@@ -22,16 +24,14 @@ function createServiceWith(
       lessonProgress && {
         watchedRanges: [],
         completedAt: null,
+        videoFinishedAt: null,
         ...lessonProgress,
       },
     ),
     save: vi.fn(),
-    countBy: vi.fn().mockResolvedValue(1),
+    findOneByOrFail: vi.fn().mockResolvedValue({ completedAt: NOW }),
   };
-  const dataSource = {
-    transaction: vi.fn((work: (value: unknown) => unknown) => work(manager)),
-  };
-  const enrollmentService = { updateProgress: vi.fn() };
+  const completionService = { updateStudents: vi.fn() };
   const lessonAccessService = {
     findOpenLessonOrFail: vi.fn().mockResolvedValue({
       lesson: { id: 'lesson-1', durationSeconds: 100 },
@@ -41,12 +41,13 @@ function createServiceWith(
   };
   const lessonProgressService = new LessonProgressService(
     {} as Repository<LessonProgress>,
-    dataSource as unknown as DataSource,
-    enrollmentService as unknown as EnrollmentService,
+    createTestTransaction(manager).transactionService,
+    completionService as unknown as CompletionService,
+    {} as EnrollmentService,
     lessonAccessService as unknown as LessonAccessService,
   );
 
-  return { lessonProgressService, enrollmentService };
+  return { lessonProgressService, completionService };
 }
 
 describe('LessonProgressService', () => {
@@ -102,7 +103,7 @@ describe('LessonProgressService', () => {
   });
 
   it('completes a lesson at 90 percent with half of it watched', async () => {
-    const { lessonProgressService, enrollmentService } = createServiceWith({
+    const { lessonProgressService, completionService } = createServiceWith({
       updatedAt: secondsAgo(1000),
     });
 
@@ -113,7 +114,7 @@ describe('LessonProgressService', () => {
     );
 
     expect(progress.completedAt).toEqual(NOW);
-    expect(enrollmentService.updateProgress).toHaveBeenCalledOnce();
+    expect(completionService.updateStudents).toHaveBeenCalledOnce();
   });
 
   it('refuses progress on a free preview opened before its turn', async () => {

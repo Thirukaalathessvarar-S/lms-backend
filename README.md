@@ -33,7 +33,7 @@ $ npm install
 
 ## Settings
 
-Put these in `.env.local`. The file is ignored by git: never commit it.
+Put these in `.env.local`. The file is ignored by git: never commit it. `.env.example` lists all the names.
 
 | Name | Use |
 |---|---|
@@ -42,6 +42,24 @@ Put these in `.env.local`. The file is ignored by git: never commit it.
 | `JWT_SECRET` | Signs the login tokens. Use a long random text, different on each server |
 | `JWT_EXPIRES_IN_SECONDS` | How long a login lasts, for example `86400` |
 | `CERTIFICATE_VERIFY_URL` | Start of the verify link printed on certificates. The code is added after it |
+| `WEBSITE_URL` | Address of the public website. Links in emails start with it |
+| `STORAGE_ENDPOINT`, `STORAGE_REGION`, `STORAGE_BUCKET` | The private Neon Object Storage bucket for uploaded files |
+| `STORAGE_ACCESS_KEY_ID`, `STORAGE_SECRET_ACCESS_KEY` | The storage credential |
+| `MAIL_USER`, `MAIL_PASS` | Gmail address and app password. Leave both empty to only log the emails |
+
+### Using the development branch
+
+`.env.local` points to production. Keep the settings of the Neon `dev` branch in `.env.dev.local` (also ignored by git) and choose that file with `ENV_FILE`:
+
+```bash
+# PowerShell
+$env:ENV_FILE = '.env.dev.local'; npm run start:dev
+
+# Bash
+ENV_FILE=.env.dev.local npm run start:dev
+```
+
+The migration and e2e commands use `ENV_FILE` too. Without it they use `.env.local`.
 
 ## Database changes
 
@@ -52,11 +70,15 @@ $ npm run migration:generate -- src/database/migration/NameOfTheChange
 $ npm run migration:run
 ```
 
-`npm run migration:revert` undoes the last migration.
+Try each migration on the `dev` branch first. `npm run migration:revert` undoes the last migration.
 
 ## First super admin
 
 Register an account, then set its `role` to `super_admin` directly in the `users` table. After that, `POST /users` creates admins and teachers.
+
+## Scheduled jobs
+
+The app itself runs the jobs, every 15 minutes and daily at 9:00 Indian time. They submit exams past their deadline, complete ended live classes, send reminders and retry emails.
 
 ## Compile and run the project
 

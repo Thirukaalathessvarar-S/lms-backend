@@ -4,6 +4,7 @@ import {
   CreateDateColumn,
   DeleteDateColumn,
   Entity,
+  Index,
   JoinColumn,
   ManyToOne,
   PrimaryGeneratedColumn,
@@ -24,6 +25,7 @@ export enum CourseStatus {
   Approved = 'approved',
   Rejected = 'rejected',
   ChangesRequested = 'changes_requested',
+  Unpublished = 'unpublished',
 }
 
 @Entity('courses')
@@ -35,7 +37,9 @@ export class Course {
   @Column({ type: 'varchar', length: 120 })
   title: string;
 
-  @Column({ type: 'varchar', length: 120, unique: true })
+  // Skips deleted courses, so their title can be used again
+  @Index({ unique: true, where: '"deletedAt" IS NULL' })
+  @Column({ type: 'varchar', length: 120 })
   slug: string;
 
   @Column({ type: 'text' })

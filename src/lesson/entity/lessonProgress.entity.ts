@@ -41,8 +41,18 @@ export class LessonProgress {
   @Column({ type: 'jsonb', default: [] })
   watchedRanges: WatchedRange[];
 
+  // The video was watched, or the live class has ended. Required quizzes can
+  // still be open.
+  @Column({ type: 'timestamptz', nullable: true })
+  videoFinishedAt: Date | null;
+
   @Column({ type: 'timestamptz', nullable: true })
   completedAt: Date | null;
+
+  // Kept here while a penalty takes the completion away, so it can be given
+  // back when the penalty is gone
+  @Column({ type: 'timestamptz', nullable: true })
+  heldCompletedAt: Date | null;
 
   // Set by the service and not by TypeORM: the watch time limit is measured
   // from this moment, so it has to come from the same clock

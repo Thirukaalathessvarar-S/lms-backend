@@ -5,14 +5,11 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import {
-  DataSource,
-  EntityManager,
-  type FindOptionsWhere,
-  Repository,
-} from 'typeorm';
+import { EntityManager, type FindOptionsWhere, Repository } from 'typeorm';
 import type { LoggedInUser } from '../common/decorators/currentUser.decorator.js';
 import { PageQueryDto } from '../common/dto/pageQuery.dto.js';
+import { type AppEvent, AppEventName } from '../common/event/appEvent.js';
+import { TransactionService } from '../common/transaction/transaction.service.js';
 import { isUniqueViolation } from '../common/utils/isUniqueViolation.js';
 import { PagedResult } from '../common/utils/pagedResult.js';
 import { CourseService } from '../course/course.service.js';
@@ -29,7 +26,7 @@ export class ReviewService {
   constructor(
     @InjectRepository(CourseReview)
     private readonly reviewRepository: Repository<CourseReview>,
-    private readonly dataSource: DataSource,
+    private readonly transactionService: TransactionService,
     private readonly courseService: CourseService,
     private readonly enrollmentService: EnrollmentService,
   ) {}
@@ -102,7 +99,7 @@ export class ReviewService {
     review.rating = updateReviewDto.rating ?? review.rating;
     review.body = updateReviewDto.body ?? review.body;
     review.status = ReviewStatus.Pending;
-    await this.saveReviewAndRating(review);
+    await this.saveReviewAndRating(review, AppEventName.ReviewSubmitted);
 
     return MyReviewResponseDto.fromEntity(review);
   }
@@ -111,18 +108,26 @@ export class ReviewService {
     const review = await this.findReviewOrFail(reviewId);
     this.checkIsAuthor(review, studentId);
 
-    await this.dataSource.transaction(async (manager) => {
+    await this.transactionService.run(async ({ manager }) => {
       await manager.delete(CourseReview, review.id);
       await this.recalculateRating(review.courseId, manager);
     });
   }
 
   approveReview(reviewId: string): Promise<ReviewResponseDto> {
-    return this.changeStatus(reviewId, ReviewStatus.Approved);
+    return this.changeStatus(
+      reviewId,
+      ReviewStatus.Approved,
+      AppEventName.ReviewApproved,
+    );
   }
 
   rejectReview(reviewId: string): Promise<ReviewResponseDto> {
-    return this.changeStatus(reviewId, ReviewStatus.Rejected);
+    return this.changeStatus(
+      reviewId,
+      ReviewStatus.Rejected,
+      AppEventName.ReviewRejected,
+    );
   }
 
   private async findReviewPage(
@@ -136,14 +141,23 @@ export class ReviewService {
       skip: pageQuery.skip,
       take: pageQuery.limit,
     });
-    const reviewResponses = reviews.map(ReviewResponseDto.fromEntity);
+    const reviewResponses = reviews.map((review) =>
+      ReviewResponseDto.fromEntity(review),
+    );
 
     return new PagedResult(reviewResponses, total, pageQuery.skip);
   }
 
   private async saveNewReview(review: CourseReview): Promise<CourseReview> {
     try {
-      return await this.reviewRepository.save(review);
+      return await this.transactionService.run(
+        async ({ manager, addEvent }) => {
+          const savedReview = await manager.save(review);
+          addEvent(this.createEvent(AppEventName.ReviewSubmitted, savedReview));
+
+          return savedReview;
+        },
+      );
     } catch (error) {
       if (isUniqueViolation(error)) {
         throw new ConflictException('You have already reviewed this course');
@@ -155,11 +169,12 @@ export class ReviewService {
   private async changeStatus(
     reviewId: string,
     status: ReviewStatus,
+    eventName: AppEventName,
   ): Promise<ReviewResponseDto> {
     const review = await this.findReviewOrFail(reviewId);
 
     review.status = status;
-    await this.saveReviewAndRating(review);
+    await this.saveReviewAndRating(review, eventName);
 
     return ReviewResponseDto.fromEntity(review);
   }
@@ -182,11 +197,40 @@ export class ReviewService {
     }
   }
 
-  private async saveReviewAndRating(review: CourseReview): Promise<void> {
-    await this.dataSource.transaction(async (manager) => {
+  private async saveReviewAndRating(
+    review: CourseReview,
+    eventName: AppEventName,
+  ): Promise<void> {
+    await this.transactionService.run(async ({ manager, addEvent }) => {
       await manager.save(review);
       await this.recalculateRating(review.courseId, manager);
+      if (eventName !== AppEventName.ReviewApproved) {
+        addEvent(this.createEvent(eventName, review));
+        return;
+      }
+
+      const { teacherId } = await manager.findOneByOrFail(Course, {
+        id: review.courseId,
+      });
+      const event = this.createEvent(eventName, review);
+      addEvent({
+        ...event,
+        recipients: { userIds: [review.studentId, teacherId] },
+      });
     });
+  }
+
+  private createEvent(name: AppEventName, review: CourseReview): AppEvent {
+    const isForAdmins = name === AppEventName.ReviewSubmitted;
+
+    return {
+      name,
+      recipients: isForAdmins
+        ? { includesAdmins: true }
+        : { userIds: [review.studentId] },
+      details: {},
+      link: `/courses/${review.courseId}/reviews`,
+    };
   }
 
   private async recalculateRating(

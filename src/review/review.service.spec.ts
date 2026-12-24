@@ -1,5 +1,6 @@
 import { ForbiddenException } from '@nestjs/common';
-import type { DataSource, Repository } from 'typeorm';
+import type { Repository } from 'typeorm';
+import { createTestTransaction } from '../common/transaction/createTestTransaction.js';
 import type { CourseService } from '../course/course.service.js';
 import { Course } from '../course/entity/course.entity.js';
 import type { EnrollmentService } from '../enrollment/enrollment.service.js';
@@ -18,28 +19,25 @@ const approvedReview = {
 function createService(isEnrolled = true) {
   const reviewRepository = {
     create: vi.fn((values) => values),
+    findOne: vi.fn().mockResolvedValue({ ...approvedReview }),
+  };
+  const manager = {
     save: vi.fn(async (review) => ({
       status: ReviewStatus.Pending,
       ...review,
     })),
-    findOne: vi.fn().mockResolvedValue({ ...approvedReview }),
-  };
-  const manager = {
-    save: vi.fn(),
     update: vi.fn(),
     findOneOrFail: vi.fn(),
     countBy: vi.fn().mockResolvedValue(0),
     average: vi.fn().mockResolvedValue(null),
   };
-  const dataSource = {
-    transaction: vi.fn((work: (value: unknown) => unknown) => work(manager)),
-  };
+  const { transactionService } = createTestTransaction(manager);
   const enrollmentService = {
     findCurrentEnrollment: async () => (isEnrolled ? {} : null),
   };
   const reviewService = new ReviewService(
     reviewRepository as unknown as Repository<CourseReview>,
-    dataSource as unknown as DataSource,
+    transactionService,
     {} as CourseService,
     enrollmentService as unknown as EnrollmentService,
   );
